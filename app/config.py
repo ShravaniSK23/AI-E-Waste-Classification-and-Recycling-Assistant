@@ -8,6 +8,9 @@ from pydantic import BaseModel, Field
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(dotenv_path=BACKEND_DIR / ".env", override=False)
 
+DEFAULT_MODEL_RELATIVE_PATH = "models/mobilenet_v2.onnx"
+DEFAULT_MODEL_ID = "mobilenet_v2_ewaste_v1"
+
 
 def _parse_bool(value: str | None, default: bool = False) -> bool:
     if value is None:
@@ -38,11 +41,18 @@ def _parse_origins(value: str | None) -> list[str]:
     ]
 
 
+def _resolve_backend_path(raw_path: str) -> Path:
+    path = Path(raw_path)
+    if not path.is_absolute():
+        return BACKEND_DIR / path
+    return path
+
+
 class Settings(BaseModel):
     """Application settings loaded from environment variables."""
 
     app_name: str = Field(default="AI E-Waste Classification & Recycling Assistant")
-    app_version: str = Field(default="0.1.0")
+    app_version: str = Field(default="0.2.0")
     environment: str = Field(default="development")
     host: str = Field(default="127.0.0.1")
     port: int = Field(default=8000)
@@ -59,16 +69,25 @@ class Settings(BaseModel):
         default=BACKEND_DIR / "app" / "data" / "recycling_guidance.json"
     )
 
-    # Future CNN classifier settings (disabled until trained model is integrated)
-    cnn_model_enabled: bool = Field(default=False)
-    cnn_model_path: str = Field(default="")
+    # Pretrained Keras MobileNetV2 classifier settings
+    cnn_model_enabled: bool = Field(default=True)
+    cnn_model_path: str = Field(default=DEFAULT_MODEL_RELATIVE_PATH)
+    cnn_model_id: str = Field(default=DEFAULT_MODEL_ID)
     cnn_confidence_threshold: float = Field(default=0.60, ge=0.0, le=1.0)
 
-    # Future optional LLM assistant settings (disabled until provider is integrated)
+    # Optional LLM assistant settings (disabled until provider is integrated)
     llm_enabled: bool = Field(default=False)
     llm_provider: str = Field(default="")
     llm_model_name: str = Field(default="")
     llm_api_key: str = Field(default="", repr=False)
+
+    @property
+    def resolved_cnn_model_path(self) -> Path | None:
+        """Resolve the configured model path relative to the backend root."""
+        raw = self.cnn_model_path.strip()
+        if not raw:
+            return None
+        return _resolve_backend_path(raw)
 
     @property
     def is_cnn_configured(self) -> bool:
@@ -88,16 +107,22 @@ class Settings(BaseModel):
 @lru_cache
 def get_settings() -> Settings:
     """Load and cache settings from environment variables."""
-    raw_data_path = os.getenv("RECYCLING_DATA_PATH", "app/data/recycling_guidance.json").strip()
-    data_path = Path(raw_data_path)
-    if not data_path.is_absolute():
-        data_path = BACKEND_DIR / data_path
+    raw_data_path = os.getenv(
+        "RECYCLING_DATA_PATH", "app/data/recycling_guidance.json"
+    ).strip()
+    data_path = _resolve_backend_path(raw_data_path)
+
+    raw_model_path = os.getenv("CNN_MODEL_PATH")
+    if raw_model_path is None:
+        model_path = DEFAULT_MODEL_RELATIVE_PATH
+    else:
+        model_path = raw_model_path.strip()
 
     return Settings(
         app_name=os.getenv(
             "APP_NAME", "AI E-Waste Classification & Recycling Assistant"
         ),
-        app_version=os.getenv("APP_VERSION", "0.1.0"),
+        app_version=os.getenv("APP_VERSION", "0.2.0"),
         environment=os.getenv("ENVIRONMENT", "development"),
         host=os.getenv("HOST", "127.0.0.1"),
         port=_parse_int(os.getenv("PORT"), 8000),
@@ -108,8 +133,10 @@ def get_settings() -> Settings:
         min_image_dimension=_parse_int(os.getenv("MIN_IMAGE_DIMENSION"), 16),
         max_image_dimension=_parse_int(os.getenv("MAX_IMAGE_DIMENSION"), 10000),
         recycling_data_path=data_path,
-        cnn_model_enabled=_parse_bool(os.getenv("CNN_MODEL_ENABLED"), False),
-        cnn_model_path=os.getenv("CNN_MODEL_PATH", "").strip(),
+        cnn_model_enabled=_parse_bool(os.getenv("CNN_MODEL_ENABLED"), True),
+        cnn_model_path=model_path,
+        cnn_model_id=os.getenv("CNN_MODEL_ID", DEFAULT_MODEL_ID).strip()
+        or DEFAULT_MODEL_ID,
         cnn_confidence_threshold=_parse_float(
             os.getenv("CNN_CONFIDENCE_THRESHOLD"), 0.60
         ),
@@ -118,4 +145,3 @@ def get_settings() -> Settings:
         llm_model_name=os.getenv("LLM_MODEL_NAME", "").strip(),
         llm_api_key=os.getenv("LLM_API_KEY", "").strip(),
     )
-

@@ -1,41 +1,69 @@
 {
   "_meta": {
-    "status": "illustrative_samples_only",
-    "note": "These entries are illustrative examples only. Categories will be aligned with the trained CNN model classes later. All recycling, disposal, and safety instructions must be verified against local regulations before deployment."
+    "status": "aligned_with_mobilenet_v2_classes",
+    "supported_model_classes": [
+      "mobile_phone",
+      "charger_cable",
+      "earphones",
+      "circuit_board"
+    ],
+    "note": "Category guidance is aligned with the 4 pretrained MobileNetV2 model classes (plus legacy 'battery' entry). Verify all disposal and hazardous-waste instructions against local municipal regulations before deployment."
   },
   "categories": [
     {
-      "category": "battery",
-      "description": "Illustrative sample entry for portable electronic batteries (e.g., rechargeable or single-use cells).",
-      "recycling_recommendation": "Take spent batteries to a designated battery drop-off bin or certified e-waste collection point rather than household trash.",
-      "disposal_guidance": "Keep batteries separate from general municipal waste and follow local hazardous or universal waste collection rules.",
-      "safety_precautions": "Illustrative guidance only: avoid crushing, puncturing, or exposing batteries to high heat; tape terminals if recommended by local collection guidelines.",
-      "is_illustrative": true
+      "category": "mobile_phone",
+      "description": "Handheld mobile phones, smartphones, display assemblies, and internal lithium-ion battery packs.",
+      "recyclability": "Highly recyclable through certified electronics take-back and refurbishment programs; contains recoverable cobalt, lithium, copper, gold, and rare-earth elements.",
+      "recycling_recommendation": "Check whether repair or refurbishment is viable for reuse; otherwise, deliver to manufacturer take-back kiosks or certified R2 / e-Stewards electronics recyclers.",
+      "disposal_guidance": "Execute a full factory reset to wipe personal data, remove SIM and microSD cards, and keep the device out of regular household trash or curbside recycling bins.",
+      "safety_precautions": "Inspect the battery compartment for swelling, denting, or heat discoloration. Do not pry out glued or swollen lithium-ion cells; place damaged units in a non-conductive container and hand directly to a certified facility.",
+      "hazardous_materials": "Lithium-ion batteries, trace lead/heavy metals in solder, and brominated flame retardants in casings.",
+      "environmental_impact": "Crushed lithium-ion cells cause thermal runaway fires in municipal waste compactors and leach heavy metals into soil and groundwater if landfilled.",
+      "is_illustrative": false
     },
     {
-      "category": "smartphone",
-      "description": "Illustrative sample entry for handheld mobile devices and phones.",
-      "recycling_recommendation": "Consider manufacturer take-back programs, certified electronics recyclers, or device reuse programs if functional.",
-      "disposal_guidance": "Back up and factory-reset personal data before drop-off, and check whether the battery is removable per local recycler rules.",
-      "safety_precautions": "Illustrative guidance only: do not attempt to pry out swollen or damaged internal batteries; handle damaged screens carefully.",
-      "is_illustrative": true
+      "category": "charger_cable",
+      "description": "AC/DC wall power adapters, charging bricks, USB cords, and insulated copper power cables.",
+      "recyclability": "Recyclable for copper wiring, aluminum heatsinks, and transformer metals via mechanical wire granulation and e-scrap processors.",
+      "recycling_recommendation": "Sort functional adapters by connector/voltage for continued reuse or donation; bundle damaged or obsolete cords for electronics retail drop-off bins or certified e-scrap recyclers.",
+      "disposal_guidance": "Keep cords out of standard curbside plastic/paper recycling streams, where tangled cables jam automated sorting machinery. Never burn cables to strip insulation.",
+      "safety_precautions": "Unplug adapters before inspection; immediately discontinue use of frayed insulation, exposed copper conductors, or scorched prongs.",
+      "hazardous_materials": "Polyvinyl chloride (PVC) cable jackets, phthalates, and lead-based solder inside power bricks.",
+      "environmental_impact": "Open-air burning of PVC insulation releases toxic halogenated dioxins and hydrochloric acid vapors; landfilling wastes recoverable refined copper.",
+      "is_illustrative": false
+    },
+    {
+      "category": "earphones",
+      "description": "Wired earphones, earbuds, headphones, audio jacks, and wireless charging cases with miniature batteries.",
+      "recyclability": "Partially recyclable at specialized small-electronics collection points for copper leads, neodymium magnets, and micro-battery recovery.",
+      "recycling_recommendation": "Sanitize functional audio gear (e.g., 70% isopropyl alcohol and fresh silicone tips) or repair loose 3.5 mm jacks when feasible; deposit unserviceable items at certified small-appliance e-waste drop-offs.",
+      "disposal_guidance": "Do not discard wired or wireless earphones in household trash or plastic recycling bins, especially wireless earbuds containing internal lithium-polymer coin cells.",
+      "safety_precautions": "Keep damaged or swollen wireless charging cases away from heat and moisture; do not crush or puncture miniature coin cells.",
+      "hazardous_materials": "Miniature lithium-polymer coin cells (in wireless units), neodymium-iron-boron (NdFeB) magnets, PVC wiring, and solder alloys.",
+      "environmental_impact": "Micro-batteries pose fire risks in waste sorting equipment, while mixed polymers and rare-earth magnets persist in landfills without mechanical separation.",
+      "is_illustrative": false
     },
     {
       "category": "circuit_board",
-      "description": "Illustrative sample entry for printed circuit boards and internal electronic assemblies.",
-      "recycling_recommendation": "Deliver to a certified e-waste recycler equipped for component and metal recovery.",
-      "disposal_guidance": "Do not place in regular curbside recycling or landfill bins.",
-      "safety_precautions": "Illustrative guidance only: avoid breaking, burning, or sanding boards to prevent exposure to sharp edges or hazardous materials.",
-      "is_illustrative": true
+      "description": "Printed circuit boards (PCBs), populated logic boards, integrated circuit (IC) chips, capacitors, and connectors.",
+      "recyclability": "High material recovery value; contains extractable gold, silver, palladium, copper, and tin via certified closed-loop hydrometallurgical and pyrometallurgical refining.",
+      "recycling_recommendation": "Route populated or unpopulated PCBs to authorized R2 or e-Stewards recyclers equipped for closed-loop precious and base metal smelting.",
+      "disposal_guidance": "Never place circuit boards in curbside recycling or landfill waste. Functional microcontrollers or modular boards may be safely harvested for educational prototyping prior to recycling.",
+      "safety_precautions": "Store boards safely without snapping or sanding fiberglass substrates. Home acid-leaching, chemical stripping, or open burning is strictly hazardous and prohibited.",
+      "hazardous_materials": "Lead-tin solder, brominated flame retardants (BFRs), beryllium, cadmium, and trace mercury/arsenic.",
+      "environmental_impact": "Improper acid leaching or landfilling leaches heavy metals and persistent organic brominated compounds into groundwater and emits toxic fumes.",
+      "is_illustrative": false
     },
     {
-      "category": "cable_and_charger",
-      "description": "Illustrative sample entry for power adapters, USB cords, and external cables.",
-      "recycling_recommendation": "Drop off at electronics retail recycling bins or municipal e-waste collection events.",
-      "disposal_guidance": "Bundle cords neatly and keep them out of standard household plastic recycling streams where they can tangle sorting machinery.",
-      "safety_precautions": "Illustrative guidance only: unplug and inspect for frayed wiring before handling; discontinue use of damaged adapters.",
+      "category": "battery",
+      "description": "Standalone portable electronic batteries (rechargeable lithium-ion, NiMH, or single-use cells).",
+      "recyclability": "Recyclable through dedicated battery recovery programs to reclaim cobalt, nickel, lithium, and steel casings.",
+      "recycling_recommendation": "Take spent batteries to a designated battery drop-off bin or certified hazardous/e-waste collection point rather than household trash.",
+      "disposal_guidance": "Keep batteries separate from general municipal waste and follow local universal-waste collection rules.",
+      "safety_precautions": "Avoid crushing, puncturing, or exposing batteries to high heat; tape exposed terminals before transport if recommended by local guidelines.",
+      "hazardous_materials": "Reactive lithium electrolytes, cobalt, nickel, cadmium, or lead depending on cell chemistry.",
+      "environmental_impact": "Damaged cells cause garbage truck and MRF fires and leach heavy metals into ecosystems when landfilled.",
       "is_illustrative": true
     }
   ]
 }
-

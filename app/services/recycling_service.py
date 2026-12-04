@@ -7,9 +7,27 @@ from app.schemas.recycling import RecyclingGuidanceResponse
 from app.utils.errors import AppError, CategoryNotFoundError
 
 DEFAULT_DISCLAIMER = (
-    "Illustrative sample guidance only. Verify against local e-waste and "
-    "hazardous-waste regulations before deployment."
+    "General e-waste guidance only. Verify all recycling, disposal, and "
+    "hazardous-waste instructions against local municipal regulations."
 )
+
+# Maps legacy or synonym category names to canonical knowledge base keys.
+CATEGORY_ALIASES: dict[str, str] = {
+    "smartphone": "mobile_phone",
+    "phone": "mobile_phone",
+    "mobile": "mobile_phone",
+    "cell_phone": "mobile_phone",
+    "cable_and_charger": "charger_cable",
+    "charger": "charger_cable",
+    "cable": "charger_cable",
+    "power_adapter": "charger_cable",
+    "usb_cable": "charger_cable",
+    "earbuds": "earphones",
+    "headphones": "earphones",
+    "headset": "earphones",
+    "pcb": "circuit_board",
+    "printed_circuit_board": "circuit_board",
+}
 
 
 def _normalize_category(category: str) -> str:
@@ -59,6 +77,9 @@ class RecyclingService:
         normalized = _normalize_category(category)
         disclaimer, entries = self._load_data()
 
+        if normalized not in entries and normalized in CATEGORY_ALIASES:
+            normalized = CATEGORY_ALIASES[normalized]
+
         if not normalized or normalized not in entries:
             available = [str(item["category"]) for item in entries.values()]
             raise CategoryNotFoundError(
@@ -70,10 +91,24 @@ class RecyclingService:
         return RecyclingGuidanceResponse(
             category=str(entry["category"]),
             description=str(entry["description"]),
+            recyclability=(
+                str(entry["recyclability"])
+                if entry.get("recyclability") is not None
+                else None
+            ),
             recycling_recommendation=str(entry["recycling_recommendation"]),
             disposal_guidance=str(entry["disposal_guidance"]),
             safety_precautions=str(entry["safety_precautions"]),
+            hazardous_materials=(
+                str(entry["hazardous_materials"])
+                if entry.get("hazardous_materials") is not None
+                else None
+            ),
+            environmental_impact=(
+                str(entry["environmental_impact"])
+                if entry.get("environmental_impact") is not None
+                else None
+            ),
             is_illustrative=bool(entry.get("is_illustrative", True)),
             disclaimer=disclaimer,
         )
-

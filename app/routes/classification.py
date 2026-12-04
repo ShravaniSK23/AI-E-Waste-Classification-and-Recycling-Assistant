@@ -15,24 +15,20 @@ async def classify_ewaste_image(
     file: UploadFile = File(...),
     settings: Settings = Depends(get_settings),
 ) -> ClassificationResponse:
-    """Validate an uploaded e-waste image and invoke the CNN classifier.
-
-    Returns HTTP 503 when the CNN classifier is not yet configured.
-    """
+    """Validate an uploaded e-waste image, run pretrained inference, and attach guidance."""
     validated_image = await validate_uploaded_image(file=file, settings=settings)
 
     classifier_service = ClassifierService(settings)
     prediction = classifier_service.classify(validated_image)
 
-    # Future flow after CNN integration: retrieve matching recycling guidance
-    # without failing classification if a predicted label has no entry yet.
     recycling_guidance = None
-    try:
-        recycling_guidance = RecyclingService(settings).get_guidance(
-            prediction.predicted_category
-        )
-    except CategoryNotFoundError:
-        recycling_guidance = None
+    if prediction.is_confident:
+        try:
+            recycling_guidance = RecyclingService(settings).get_guidance(
+                prediction.predicted_category
+            )
+        except CategoryNotFoundError:
+            recycling_guidance = None
 
     return ClassificationResponse(
         predicted_category=prediction.predicted_category,
@@ -40,8 +36,11 @@ async def classify_ewaste_image(
         is_confident=prediction.is_confident,
         confidence_threshold=prediction.confidence_threshold,
         uncertainty_notice=prediction.uncertainty_notice,
+        uncertainty_method=prediction.uncertainty_method,
+        model_id=prediction.model_id,
+        inference_time_ms=prediction.inference_time_ms,
+        top_predictions=prediction.top_predictions,
         image=validated_image.metadata,
         recycling_guidance=recycling_guidance,
         llm_explanation=None,
     )
-

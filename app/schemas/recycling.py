@@ -8,9 +8,12 @@ class RecyclingGuidanceResponse(BaseModel):
 
     category: str
     description: str
+    recyclability: str | None = None
     recycling_recommendation: str
     disposal_guidance: str
     safety_precautions: str
+    hazardous_materials: str | None = None
+    environmental_impact: str | None = None
     is_illustrative: bool = True
     disclaimer: str
 
@@ -31,4 +34,3 @@ class AssistantResponse(BaseModel):
     provider: str | None = None
     model: str | None = None
     note: str | None = None
-

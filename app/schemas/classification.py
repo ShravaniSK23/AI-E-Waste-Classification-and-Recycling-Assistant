@@ -1,6 +1,6 @@
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.recycling import RecyclingGuidanceResponse
 
@@ -14,7 +14,7 @@ class ErrorResponse(BaseModel):
 
 
 class IntegrationStatus(BaseModel):
-    """Availability status of an external or future model integration."""
+    """Availability status of an external or model integration."""
 
     configured: bool
     status: str
@@ -41,15 +41,25 @@ class ImageMetadata(BaseModel):
     size_bytes: int
 
 
+class PredictionCandidate(BaseModel):
+    """Single class prediction candidate with probability score."""
+
+    category: str
+    confidence: float
+
+
 class ClassificationResponse(BaseModel):
-    """Prediction response structure ready for future CNN + optional guidance flow."""
+    """Prediction response structure combining CNN output and recycling guidance."""
 
     predicted_category: str
     confidence: float
     is_confident: bool
     confidence_threshold: float
     uncertainty_notice: str | None = None
+    uncertainty_method: str | None = None
+    model_id: str | None = None
+    inference_time_ms: float | None = None
+    top_predictions: list[PredictionCandidate] = Field(default_factory=list)
     image: ImageMetadata
     recycling_guidance: RecyclingGuidanceResponse | None = None
     llm_explanation: str | None = None
-
