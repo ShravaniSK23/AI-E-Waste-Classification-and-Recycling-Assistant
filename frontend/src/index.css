@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-forest-950: #0C361D;
+  --color-forest-900: #14532D;
+  --color-forest-800: #166534;
+  --color-emerald-600: #059669;
+  --color-emerald-500: #10B981;
+  --color-emerald-100: #D1FAE5;
+  --color-emerald-50: #ECFDF5;
+  --color-lime-400: #A3E635;
+  --color-lime-100: #ECFCCB;
+  --color-canvas: #F8FAF7;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F1F5EF;
+  --color-ink: #17211B;
+  --color-ink-muted: #4A5A50;
+  --color-border: #DCE4DA;
+
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-feature: 1.25rem;
+
+  --shadow-subtle: 0 1px 2px 0 rgba(20, 83, 45, 0.05);
+  --shadow-card: 0 8px 24px -8px rgba(20, 83, 45, 0.08), 0 1px 3px 0 rgba(23, 33, 27, 0.05);
+  --shadow-elevated: 0 16px 36px -12px rgba(20, 83, 45, 0.14), 0 2px 6px -1px rgba(23, 33, 27, 0.06);
+}
+
+:root {
+  --eco-forest: #14532D;
+  --eco-emerald: #10B981;
+  --eco-lime: #A3E635;
+  --eco-bg: #F8FAF7;
+  --eco-text: #17211B;
+  --eco-text-muted: #4A5A50;
+  --eco-border: #DCE4DA;
+  --eco-card: #FFFFFF;
+  --eco-focus-ring: #10B981;
+
+  font-family: var(--font-sans);
+  color: var(--eco-text);
+  background-color: var(--eco-bg);
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--eco-bg);
+    color: var(--eco-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--eco-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--eco-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.eco-input {
+  width: 100%;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--eco-border);
+  background-color: var(--eco-card);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9375rem;
+  color: var(--eco-text);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.eco-input:focus {
+  border-color: var(--eco-emerald);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+  outline: none;
+}
+
+.eco-card {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--eco-border);
+  background-color: var(--eco-card);
+  box-shadow: var(--shadow-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  :root {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

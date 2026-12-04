@@ -1,0 +1,426 @@
+import { useNavigate } from 'react-router-dom'
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Camera,
+  CheckCircle2,
+  FlaskConical,
+  Info,
+  MessageSquareText,
+  PackageCheck,
+  Recycle,
+  ShieldAlert,
+  Sparkles,
+} from 'lucide-react'
+import { Button } from '../components/common/Button'
+import { EmptyState } from '../components/common/EmptyState'
+import { PageContainer } from '../components/common/PageContainer'
+import { useClassification } from '../hooks/useClassification'
+import {
+  formatCategoryLabel,
+  formatFileSize,
+} from '../utils/imageValidation'
+
+export function Results() {
+  const navigate = useNavigate()
+  const {
+    previewUrl,
+    classificationResult,
+    guidanceError,
+    classificationTimestamp,
+    resultSource,
+    isHistoricalView,
+    historicalThumbnail,
+    clearSelectedImage,
+    resetClassification,
+    prepareAssistantContext,
+  } = useClassification()
+
+  const displayImageUrl = previewUrl || historicalThumbnail
+
+  if (!classificationResult) {
+    return (
+      <section className="py-14 sm:py-20">
+        <PageContainer>
+          <EmptyState
+            icon={Camera}
+            title="No classification result available"
+            description="Upload or capture an electronic waste image in the E-Waste Scanner to view classification output and recycling guidance."
+            actionLabel="Scan E-Waste"
+            actionTo="/scan"
+          />
+        </PageContainer>
+      </section>
+    )
+  }
+
+  const {
+    predicted_category,
+    confidence,
+    is_confident,
+    confidence_threshold,
+    uncertainty_notice,
+    image,
+    recycling_guidance,
+    llm_explanation,
+  } = classificationResult
+
+  const confidencePercent = Math.round(confidence * 100)
+  const thresholdPercent = Math.round(confidence_threshold * 100)
+  const categoryLabel = formatCategoryLabel(predicted_category)
+  const formattedTime = classificationTimestamp
+    ? new Date(classificationTimestamp).toLocaleString()
+    : 'Just now'
+
+  const handleScanAnother = () => {
+    resetClassification()
+    clearSelectedImage()
+    navigate('/scan')
+  }
+
+  const handleAskAssistant = () => {
+    prepareAssistantContext(classificationResult, { source: resultSource })
+    navigate('/assistant')
+  }
+
+  return (
+    <section className="py-10 sm:py-14">
+      <PageContainer>
+        {/* Header Bar */}
+        <div className="flex flex-col gap-4 border-b border-[#DCE4DA] pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              {resultSource === 'mock' ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#14532D]/20 bg-[#ECFCCB] px-3 py-1 text-xs font-semibold text-[#14532D]">
+                  <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Simulated Demo Result</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/30 bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#14532D]">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+                  <span>Backend Classification Result</span>
+                </span>
+              )}
+              <span className="text-xs text-[#4A5A50]">
+                Classified: {formattedTime}
+              </span>
+            </div>
+            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-[#17211B] sm:text-3xl">
+              Classification Summary
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="secondary" size="md" onClick={handleScanAnother}>
+              <Camera className="h-4 w-4" aria-hidden="true" />
+              <span>Scan Another Item</span>
+            </Button>
+            <Button variant="primary" size="md" onClick={handleAskAssistant}>
+              <MessageSquareText className="h-4 w-4" aria-hidden="true" />
+              <span>Ask AI Assistant</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Summary Grid */}
+        <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start">
+          {/* Left: Uploaded Image & Metadata */}
+          <div className="eco-card p-5 sm:p-6 lg:col-span-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#14532D]">
+                {isHistoricalView ? 'Saved Historical Thumbnail' : 'Analyzed Image'}
+              </h2>
+              {isHistoricalView && (
+                <span className="rounded-full border border-[#DCE4DA] bg-[#F8FAF7] px-2.5 py-0.5 text-[11px] font-semibold text-[#4A5A50]">
+                  Saved Thumbnail
+                </span>
+              )}
+            </div>
+            <div className="mt-4 overflow-hidden rounded-xl border border-[#DCE4DA] bg-[#F1F5EF]">
+              {displayImageUrl ? (
+                <img
+                  src={displayImageUrl}
+                  alt={
+                    isHistoricalView
+                      ? `Saved historical thumbnail for ${categoryLabel}`
+                      : `Classified e-waste item: ${categoryLabel}`
+                  }
+                  className="max-h-72 w-full object-contain"
+                />
+              ) : (
+                <div className="flex h-52 flex-col items-center justify-center gap-2 text-xs text-[#4A5A50]">
+                  <Camera className="h-6 w-6 text-[#14532D]/50" aria-hidden="true" />
+                  <span>
+                    {isHistoricalView
+                      ? 'Thumbnail unavailable for this saved record'
+                      : 'Image preview unavailable'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {image && (
+              <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4 text-xs">
+                <div>
+                  <dt className="font-medium text-[#4A5A50]">Filename</dt>
+                  <dd className="mt-1 truncate font-semibold text-[#17211B]">
+                    {image.filename || 'Uploaded image'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-[#4A5A50]">Format</dt>
+                  <dd className="mt-1 font-semibold text-[#17211B]">
+                    {image.format}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-[#4A5A50]">Dimensions</dt>
+                  <dd className="mt-1 font-semibold text-[#17211B]">
+                    {image.width} × {image.height} px
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-[#4A5A50]">Size</dt>
+                  <dd className="mt-1 font-semibold text-[#17211B]">
+                    {formatFileSize(image.size_bytes)}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </div>
+
+          {/* Right: Prediction & Guidance */}
+          <div className="space-y-6 lg:col-span-7">
+            {/* Prediction & Confidence Card */}
+            <div className="eco-card p-6 sm:p-7">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#4A5A50]">
+                    Predicted Category
+                  </p>
+                  <h2 className="mt-1 text-2xl font-extrabold text-[#14532D] sm:text-3xl">
+                    {categoryLabel}
+                  </h2>
+                  <p className="mt-1 text-xs text-[#4A5A50]">
+                    Category key:{' '}
+                    <code className="rounded bg-[#F1F5EF] px-1.5 py-0.5 text-[#17211B]">
+                      {predicted_category}
+                    </code>
+                  </p>
+                </div>
+
+                {is_confident ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/30 bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#14532D]">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+                    <span>Confident Prediction</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+                    <span>Uncertain Prediction</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Confidence Bar */}
+              <div className="mt-6">
+                <div className="flex items-baseline justify-between text-sm">
+                  <span className="font-semibold text-[#17211B]">
+                    Confidence Score
+                  </span>
+                  <span className="text-lg font-extrabold text-[#14532D]">
+                    {confidencePercent}%
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Prediction confidence percentage"
+                  aria-valuenow={confidencePercent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="mt-2 h-3 w-full overflow-hidden rounded-full border border-[#DCE4DA] bg-[#F1F5EF]"
+                >
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      is_confident ? 'bg-[#10B981]' : 'bg-amber-500'
+                    }`}
+                    style={{ width: `${confidencePercent}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-xs text-[#4A5A50]">
+                  Backend confidence threshold: {thresholdPercent}% (
+                  {is_confident
+                    ? 'meets or exceeds threshold'
+                    : 'below threshold — treat with caution'}
+                  )
+                </p>
+              </div>
+
+              {/* Uncertainty Warning */}
+              {!is_confident && (
+                <div
+                  role="alert"
+                  className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-left"
+                >
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle
+                      className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <h3 className="text-sm font-bold text-amber-950">
+                        Low Confidence — Verify Before Disposal
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed text-amber-900">
+                        {uncertainty_notice ||
+                          'The prediction confidence is below the configured threshold. Please capture another clear, well-lit photo before acting on disposal instructions.'}
+                      </p>
+                      <div className="mt-3">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={handleScanAnother}
+                        >
+                          <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Retake / Scan Another Item</span>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Recycling Guidance Section */}
+            <div className="eco-card p-6 sm:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE4DA] pb-4">
+                <h2 className="text-lg font-bold text-[#17211B]">
+                  Recycling &amp; Disposal Guidance
+                </h2>
+                {recycling_guidance?.is_illustrative && (
+                  <span className="rounded-full border border-[#DCE4DA] bg-[#F8FAF7] px-2.5 py-0.5 text-[11px] font-semibold text-[#4A5A50]">
+                    Illustrative Guidance
+                  </span>
+                )}
+              </div>
+
+              {!is_confident && (
+                <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900">
+                  Because this prediction is uncertain, any recycling guidance
+                  is withheld or non-definitive until a clearer scan is confirmed.
+                </p>
+              )}
+
+              {recycling_guidance && is_confident ? (
+                <div className="mt-5 space-y-4">
+                  <div className="rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#14532D]">
+                      <Info className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+                      <span>Category Description</span>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#4A5A50]">
+                      {recycling_guidance.description}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#14532D]">
+                      <Recycle className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+                      <span>Recycling Recommendation</span>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#17211B]">
+                      {recycling_guidance.recycling_recommendation}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#14532D]">
+                      <PackageCheck
+                        className="h-4 w-4 text-[#10B981]"
+                        aria-hidden="true"
+                      />
+                      <span>Disposal Guidance</span>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#17211B]">
+                      {recycling_guidance.disposal_guidance}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                    <div className="flex items-center gap-2 text-sm font-bold text-amber-950">
+                      <ShieldAlert
+                        className="h-4 w-4 text-amber-700"
+                        aria-hidden="true"
+                      />
+                      <span>Safety Precautions</span>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-amber-950/90">
+                      {recycling_guidance.safety_precautions}
+                    </p>
+                  </div>
+
+                  <p className="rounded-lg border border-[#DCE4DA] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#4A5A50]">
+                    <strong className="font-semibold text-[#17211B]">
+                      Disclaimer:
+                    </strong>{' '}
+                    {recycling_guidance.disclaimer}
+                  </p>
+                </div>
+              ) : (
+                is_confident && (
+                  <div className="mt-5 rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-5 text-sm text-[#4A5A50]">
+                    <p className="font-semibold text-[#17211B]">
+                      Guidance Unavailable for &ldquo;{categoryLabel}&rdquo;
+                    </p>
+                    <p className="mt-1.5 leading-relaxed">
+                      {guidanceError?.message ||
+                        'No matching recycling guidance entry was returned by the knowledge base for this category.'}
+                    </p>
+                  </div>
+                )
+              )}
+
+              {llm_explanation && (
+                <div className="mt-5 rounded-xl border border-[#10B981]/30 bg-[#ECFDF5] p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#14532D]">
+                    <Sparkles className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+                    <span>Assistant Explanation</span>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#17211B]">
+                    {llm_explanation}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <Button to="/" variant="ghost" size="md">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Return to Home</span>
+              </Button>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={handleScanAnother}
+                >
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                  <span>Scan Another Item</span>
+                </Button>
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={handleAskAssistant}
+                >
+                  <MessageSquareText className="h-4 w-4" aria-hidden="true" />
+                  <span>Ask AI Assistant</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </PageContainer>
+    </section>
+  )
+}
