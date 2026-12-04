@@ -11,6 +11,7 @@ describe('Assistant service and UI', () => {
   afterEach(() => {
     window.localStorage.clear()
     cleanup()
+    vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
 
@@ -85,6 +86,7 @@ describe('Assistant service and UI', () => {
   })
 
   it('renders Assistant independently, sends suggested questions, handles retry and clear confirmation', async () => {
+    vi.stubEnv('VITE_USE_MOCK_API', 'true')
     const spy = vi
       .spyOn(assistantService, 'askAssistant')
       .mockRejectedValueOnce(new Error('Temporary simulated error'))

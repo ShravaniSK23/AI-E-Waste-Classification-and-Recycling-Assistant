@@ -49,6 +49,19 @@ function sanitizeRecord(record) {
       typeof record.uncertainty_notice === 'string'
         ? record.uncertainty_notice
         : null,
+    uncertainty_method:
+      typeof record.uncertainty_method === 'string'
+        ? record.uncertainty_method
+        : null,
+    model_id: typeof record.model_id === 'string' ? record.model_id : null,
+    inference_time_ms:
+      typeof record.inference_time_ms === 'number' &&
+        !Number.isNaN(record.inference_time_ms)
+        ? record.inference_time_ms
+        : null,
+    top_predictions: Array.isArray(record.top_predictions)
+      ? record.top_predictions
+      : [],
     source: record.source === 'real' ? 'real' : 'mock',
     image_metadata:
       record.image_metadata && typeof record.image_metadata === 'object'

@@ -30,15 +30,20 @@ def _parse_float(value: str | None, default: float) -> float:
     return float(value.strip())
 
 
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+
 def _parse_origins(value: str | None) -> list[str]:
     if not value or not value.strip():
-        return ["http://localhost:3000", "http://127.0.0.1:3000"]
+        return list(DEFAULT_CORS_ORIGINS)
     origins = [origin.strip() for origin in value.split(",") if origin.strip()]
     # Disallow wildcard origins to enforce restricted CORS configuration.
-    return [origin for origin in origins if origin != "*"] or [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ]
+    return [origin for origin in origins if origin != "*"] or list(DEFAULT_CORS_ORIGINS)
 
 
 def _resolve_backend_path(raw_path: str) -> Path:
@@ -58,7 +63,7 @@ class Settings(BaseModel):
     port: int = Field(default=8000)
 
     cors_origins: list[str] = Field(
-        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+        default_factory=lambda: list(DEFAULT_CORS_ORIGINS)
     )
 
     max_upload_size_bytes: int = Field(default=5 * 1024 * 1024, gt=0)

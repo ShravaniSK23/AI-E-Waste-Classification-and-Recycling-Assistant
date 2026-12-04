@@ -7,7 +7,7 @@ This contract documents the **actual FastAPI backend** in `D:\E-Waste\backend` (
 ## 1. Development Proxy & Base URL Resolution
 
 - **Vite Proxy (`vite.config.js`):** Relative `/api/*` requests from `http://127.0.0.1:5173` are proxied to `VITE_API_BASE_URL` (default `http://localhost:8000`).
-- **Why:** Backend default `CORS_ORIGINS` only permits port `3000`. Using relative `/api/*` paths in development prevents cross-origin CORS blocks without modifying backend config.
+- **Why:** Using relative `/api/*` paths in development keeps requests same-origin via the Vite proxy, while backend `CORS_ORIGINS` also explicitly permits `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:3000`, and `http://127.0.0.1:3000`.
 - **Production (`!import.meta.env.DEV`):** `resolveApiBaseUrl()` uses `VITE_API_BASE_URL`, stripping trailing slashes and any accidental trailing `/api` suffix to prevent `/api/api/*` duplication.
 
 ---
@@ -46,12 +46,16 @@ Accepts `multipart/form-data` with `file`.
   - `is_confident` (`boolean`, authoritative backend decision)
   - `confidence_threshold` (`number`, `0..1` float)
   - `uncertainty_notice` (`string | null`)
+  - `uncertainty_method` (`string | null`)
+  - `model_id` (`string | null`)
+  - `inference_time_ms` (`number | null`)
+  - `top_predictions` (`Array<{ category: string, confidence: number }>`)
   - `image` (`{ filename, content_type, format, width, height, size_bytes }`)
   - `recycling_guidance` (`RecyclingGuidanceResponse | null`)
   - `llm_explanation` (`string | null`)
 
 ### `GET /api/recycling/{category}`
-Returns `RecyclingGuidanceResponse` (`category`, `description`, `recycling_recommendation`, `disposal_guidance`, `safety_precautions`, `is_illustrative`, `disclaimer`). Current sample categories: `battery`, `smartphone`, `circuit_board`, `cable_and_charger`. Unknown categories return `HTTP 404` (`category_not_found`, `details.available_categories`).
+Returns `RecyclingGuidanceResponse` (`category`, `description`, `recyclability`, `recycling_recommendation`, `disposal_guidance`, `safety_precautions`, `hazardous_materials`, `environmental_impact`, `is_illustrative`, `disclaimer`). Supported categories: `mobile_phone`, `charger_cable`, `earphones`, `circuit_board`, `battery` (plus legacy aliases such as `smartphone`, `cable_and_charger`). Unknown categories return `HTTP 404` (`category_not_found`, `details.available_categories`).
 
 ### `POST /api/assistant`
 - **Request (`AssistantRequest`):**
@@ -96,4 +100,4 @@ Frontend `normalizeApiError()` (`src/services/apiErrors.js`) handles network fai
 
 - **Mock Mode (`VITE_USE_MOCK_API=true`):** Uses deterministic simulated responses in `src/services/mock/*`, clearly labelled as demonstrations.
 - **Real Mode (`VITE_USE_MOCK_API=false`):** Sends live requests via `/api/*` and **never** silently falls back to mock responses on failure or `503`.
-- **Unsupported AI Features (Not Fabricated):** Class probability distributions, top-k predictions, Grad-CAM heatmaps, bounding boxes, and multi-object detection are not supported by the current backend and are never fabricated by the frontend.
+- **Unsupported AI Features (Not Fabricated):** Grad-CAM heatmaps, bounding boxes, and multi-object detection are not supported by the current backend and are never fabricated by the frontend. Top-3 predictions (`top_predictions`), `model_id`, and `inference_time_ms` are rendered only when returned by the backend.

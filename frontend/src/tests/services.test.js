@@ -194,6 +194,14 @@ describe('API services (mock and real modes)', () => {
         is_confident: true,
         confidence_threshold: 0.6,
         uncertainty_notice: null,
+        uncertainty_method: null,
+        model_id: 'mobilenet_v2_ewaste_v1',
+        inference_time_ms: 14.5,
+        top_predictions: [
+          { category: 'battery', confidence: 0.92 },
+          { category: 'circuit_board', confidence: 0.05 },
+          { category: 'mobile_phone', confidence: 0.03 },
+        ],
         image: {
           filename: 'sample.jpg',
           content_type: 'image/jpeg',
@@ -205,9 +213,12 @@ describe('API services (mock and real modes)', () => {
         recycling_guidance: {
           category: 'battery',
           description: 'desc',
+          recyclability: 'recyclability',
           recycling_recommendation: 'rec',
           disposal_guidance: 'disp',
           safety_precautions: 'safe',
+          hazardous_materials: 'haz',
+          environmental_impact: 'env',
           is_illustrative: true,
           disclaimer: 'disc',
         },
@@ -220,7 +231,12 @@ describe('API services (mock and real modes)', () => {
       useMockApi: false,
     })
 
+    expect(outcome.classification.model_id).toBe('mobilenet_v2_ewaste_v1')
+    expect(outcome.classification.inference_time_ms).toBe(14.5)
+    expect(outcome.classification.top_predictions).toHaveLength(3)
     expect(outcome.classification.recycling_guidance.category).toBe('battery')
+    expect(outcome.classification.recycling_guidance.hazardous_materials).toBe('haz')
+    expect(outcome.classification.recycling_guidance.environmental_impact).toBe('env')
     expect(getSpy).not.toHaveBeenCalled()
   })
 

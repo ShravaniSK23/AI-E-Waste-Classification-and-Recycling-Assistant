@@ -13,6 +13,29 @@ function assertString(value, fieldName) {
   }
 }
 
+function normalizeOptionalString(value) {
+  return typeof value === 'string' && value.trim() ? value : null
+}
+
+function validateTopPredictions(rawList) {
+  if (!Array.isArray(rawList)) return []
+  return rawList
+    .filter(
+      (item) =>
+        isPlainObject(item) &&
+        typeof item.category === 'string' &&
+        item.category.trim() &&
+        typeof item.confidence === 'number' &&
+        !Number.isNaN(item.confidence) &&
+        item.confidence >= 0 &&
+        item.confidence <= 1,
+    )
+    .map((item) => ({
+      category: item.category,
+      confidence: item.confidence,
+    }))
+}
+
 export function validateRecyclingGuidanceResponse(data) {
   if (!isPlainObject(data)) {
     throw new ApiServiceError({
@@ -31,9 +54,12 @@ export function validateRecyclingGuidanceResponse(data) {
   return {
     category: data.category,
     description: data.description,
+    recyclability: normalizeOptionalString(data.recyclability),
     recycling_recommendation: data.recycling_recommendation,
     disposal_guidance: data.disposal_guidance,
     safety_precautions: data.safety_precautions,
+    hazardous_materials: normalizeOptionalString(data.hazardous_materials),
+    environmental_impact: normalizeOptionalString(data.environmental_impact),
     is_illustrative:
       typeof data.is_illustrative === 'boolean' ? data.is_illustrative : true,
     disclaimer: data.disclaimer,
@@ -116,6 +142,14 @@ export function validateClassificationResponse(data) {
       typeof data.uncertainty_notice === 'string'
         ? data.uncertainty_notice
         : null,
+    uncertainty_method: normalizeOptionalString(data.uncertainty_method),
+    model_id: normalizeOptionalString(data.model_id),
+    inference_time_ms:
+      typeof data.inference_time_ms === 'number' &&
+      !Number.isNaN(data.inference_time_ms)
+        ? data.inference_time_ms
+        : null,
+    top_predictions: validateTopPredictions(data.top_predictions),
     image: {
       filename:
         typeof data.image.filename === 'string' ? data.image.filename : null,

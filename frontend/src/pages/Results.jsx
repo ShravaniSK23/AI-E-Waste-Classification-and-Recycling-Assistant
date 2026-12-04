@@ -2,10 +2,14 @@ import { useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowLeft,
+  BarChart3,
   Camera,
   CheckCircle2,
+  Cpu,
+  Flame,
   FlaskConical,
   Info,
+  Leaf,
   MessageSquareText,
   PackageCheck,
   Recycle,
@@ -60,6 +64,9 @@ export function Results() {
     is_confident,
     confidence_threshold,
     uncertainty_notice,
+    model_id,
+    inference_time_ms,
+    top_predictions,
     image,
     recycling_guidance,
     llm_explanation,
@@ -256,6 +263,64 @@ export function Results() {
                 </p>
               </div>
 
+              {/* Model Identifier & Inference Time */}
+              {(model_id || typeof inference_time_ms === 'number') && (
+                <dl className="mt-5 grid grid-cols-1 gap-3 rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4 text-xs sm:grid-cols-2">
+                  {model_id && (
+                    <div>
+                      <dt className="flex items-center gap-1.5 font-medium text-[#4A5A50]">
+                        <Cpu className="h-3.5 w-3.5 text-[#14532D]" aria-hidden="true" />
+                        <span>Model Identifier</span>
+                      </dt>
+                      <dd className="mt-1 font-semibold text-[#17211B]">
+                        <code>{model_id}</code>
+                      </dd>
+                    </div>
+                  )}
+                  {typeof inference_time_ms === 'number' && (
+                    <div>
+                      <dt className="font-medium text-[#4A5A50]">Inference Time</dt>
+                      <dd className="mt-1 font-semibold text-[#17211B]">
+                        {inference_time_ms.toFixed(2)} ms
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+
+              {/* Top Predictions */}
+              {Array.isArray(top_predictions) && top_predictions.length > 0 && (
+                <div className="mt-5 rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#14532D]">
+                    <BarChart3 className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+                    <span>Top Predictions</span>
+                  </div>
+                  <ul className="mt-3 space-y-2.5">
+                    {top_predictions.map((cand) => {
+                      const pct = Math.round(cand.confidence * 1000) / 10
+                      return (
+                        <li key={cand.category} className="space-y-1 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-[#17211B]">
+                              {formatCategoryLabel(cand.category)}
+                            </span>
+                            <span className="font-semibold text-[#14532D]">
+                              {pct.toFixed(1)}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE4DA]">
+                            <div
+                              className="h-full rounded-full bg-[#10B981]"
+                              style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+                            />
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
+
               {/* Uncertainty Warning */}
               {!is_confident && (
                 <div
@@ -323,6 +388,18 @@ export function Results() {
                     </p>
                   </div>
 
+                  {recycling_guidance.recyclability && (
+                    <div className="rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4">
+                      <div className="flex items-center gap-2 text-sm font-bold text-[#14532D]">
+                        <CheckCircle2 className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+                        <span>Recyclability</span>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#17211B]">
+                        {recycling_guidance.recyclability}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4">
                     <div className="flex items-center gap-2 text-sm font-bold text-[#14532D]">
                       <Recycle className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
@@ -346,6 +423,21 @@ export function Results() {
                     </p>
                   </div>
 
+                  {recycling_guidance.hazardous_materials && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
+                      <div className="flex items-center gap-2 text-sm font-bold text-amber-950">
+                        <Flame
+                          className="h-4 w-4 text-amber-700"
+                          aria-hidden="true"
+                        />
+                        <span>Hazardous Materials</span>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-relaxed text-amber-950/90">
+                        {recycling_guidance.hazardous_materials}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
                     <div className="flex items-center gap-2 text-sm font-bold text-amber-950">
                       <ShieldAlert
@@ -358,6 +450,18 @@ export function Results() {
                       {recycling_guidance.safety_precautions}
                     </p>
                   </div>
+
+                  {recycling_guidance.environmental_impact && (
+                    <div className="rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4">
+                      <div className="flex items-center gap-2 text-sm font-bold text-[#14532D]">
+                        <Leaf className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+                        <span>Environmental Impact</span>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#17211B]">
+                        {recycling_guidance.environmental_impact}
+                      </p>
+                    </div>
+                  )}
 
                   <p className="rounded-lg border border-[#DCE4DA] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#4A5A50]">
                     <strong className="font-semibold text-[#17211B]">

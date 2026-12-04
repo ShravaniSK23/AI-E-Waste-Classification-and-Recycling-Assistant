@@ -12,9 +12,12 @@ export function buildAssistantContext(classification) {
       ? {
           category: guidance.category,
           description: guidance.description,
+          recyclability: guidance.recyclability ?? null,
           recycling_recommendation: guidance.recycling_recommendation,
           disposal_guidance: guidance.disposal_guidance,
           safety_precautions: guidance.safety_precautions,
+          hazardous_materials: guidance.hazardous_materials ?? null,
+          environmental_impact: guidance.environmental_impact ?? null,
           is_illustrative: guidance.is_illustrative,
         }
       : null,
@@ -45,6 +48,12 @@ export function buildClassificationRecord({
     is_confident: classification.is_confident,
     confidence_threshold: classification.confidence_threshold,
     uncertainty_notice: classification.uncertainty_notice ?? null,
+    uncertainty_method: classification.uncertainty_method ?? null,
+    model_id: classification.model_id ?? null,
+    inference_time_ms: classification.inference_time_ms ?? null,
+    top_predictions: Array.isArray(classification.top_predictions)
+      ? classification.top_predictions
+      : [],
     source,
     image_metadata: classification.image,
     thumbnail,

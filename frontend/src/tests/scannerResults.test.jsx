@@ -5,7 +5,9 @@ import { ClassificationProvider } from '../context/ClassificationContext'
 import { Assistant } from '../pages/Assistant'
 import { Results } from '../pages/Results'
 import { Scanner } from '../pages/Scanner'
+import { apiClient } from '../services/api'
 import * as classificationService from '../services/classificationService'
+import { loadHistory } from '../utils/historyStorage'
 
 function renderWorkflow(initialEntry = '/scan') {
   const decodeOk = async () => ({ width: 400, height: 300 })
@@ -44,7 +46,9 @@ describe('Scanner and Results workflow', () => {
   })
 
   afterEach(() => {
+    window.localStorage.clear()
     cleanup()
+    vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
 
@@ -55,6 +59,7 @@ describe('Scanner and Results workflow', () => {
   })
 
   it('handles upload, preview, replace, remove, and prevents duplicate requests', async () => {
+    vi.stubEnv('VITE_USE_MOCK_API', 'true')
     let resolveClassify
     const spy = vi
       .spyOn(classificationService, 'classifyWithGuidance')
@@ -200,5 +205,120 @@ describe('Scanner and Results workflow', () => {
     await waitFor(() => {
       expect(screen.getByText(/upload or capture electronic waste/i)).toBeTruthy()
     })
+  })
+
+  it('survives live FileList clearing on input reset, supports drag-and-drop, and renders full real backend results', async () => {
+    vi.stubEnv('VITE_USE_MOCK_API', 'false')
+
+    const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: {
+        predicted_category: 'mobile_phone',
+        confidence: 0.956941,
+        is_confident: true,
+        confidence_threshold: 0.6,
+        uncertainty_notice: null,
+        uncertainty_method: null,
+        model_id: 'mobilenet_v2_ewaste_v1',
+        inference_time_ms: 21.12,
+        top_predictions: [
+          { category: 'mobile_phone', confidence: 0.956941 },
+          { category: 'charger_cable', confidence: 0.031 },
+          { category: 'earphones', confidence: 0.012059 },
+        ],
+        image: {
+          filename: 'test 2.jpg',
+          content_type: 'image/jpeg',
+          format: 'JPEG',
+          width: 1920,
+          height: 1280,
+          size_bytes: 1131371,
+        },
+        recycling_guidance: {
+          category: 'mobile_phone',
+          description: 'Handheld mobile phones and smartphones.',
+          recyclability: 'Highly recyclable through certified take-back programs.',
+          recycling_recommendation: 'Deliver to certified R2 recyclers.',
+          disposal_guidance: 'Factory reset and remove SIM cards.',
+          safety_precautions: 'Do not pry swollen lithium-ion cells.',
+          hazardous_materials: 'Lithium-ion batteries and lead solder.',
+          environmental_impact: 'Crushed cells cause thermal runaway fires.',
+          is_illustrative: false,
+          disclaimer: 'Verify local regulations.',
+        },
+        llm_explanation: null,
+      },
+    })
+
+    renderWorkflow('/scan')
+
+    const fileInput = screen.getByLabelText(/choose e-waste image file/i)
+    const liveFile = new File([new Uint8Array(128)], 'test 2.jpg', {
+      type: 'image/jpeg',
+    })
+
+    // Simulate browser live FileList that empties when input.value = '' is assigned
+    let backingFiles = [liveFile]
+    Object.defineProperty(fileInput, 'files', {
+      configurable: true,
+      get: () => backingFiles,
+    })
+    Object.defineProperty(fileInput, 'value', {
+      configurable: true,
+      get: () => (backingFiles.length ? 'C:\\fakepath\\test 2.jpg' : ''),
+      set: (val) => {
+        if (val === '') backingFiles = []
+      },
+    })
+
+    fireEvent.change(fileInput)
+
+    await waitFor(() => {
+      expect(screen.getByText('test 2.jpg')).toBeTruthy()
+    })
+    expect(screen.queryByText(/please select an image file to upload/i)).toBeNull()
+
+    // Also verify drag-and-drop selection replaces cleanly
+    const droppedFile = new File([new Uint8Array(256)], 'dropped.png', {
+      type: 'image/png',
+    })
+    fireEvent.click(screen.getByRole('button', { name: /remove image/i }))
+    const dropzone = screen.getByRole('button', {
+      name: /upload e-waste image by dragging and dropping/i,
+    })
+    fireEvent.drop(dropzone, {
+      dataTransfer: { files: [droppedFile] },
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('dropped.png')).toBeTruthy()
+    })
+
+    // Submit real API request
+    fireEvent.click(screen.getByRole('button', { name: /classify e-waste/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/classification summary/i)).toBeTruthy()
+    })
+
+    expect(postSpy).toHaveBeenCalledTimes(1)
+    const [url, formData] = postSpy.mock.calls[0]
+    expect(url).toBe('/api/classify')
+    expect(formData).toBeInstanceOf(FormData)
+    expect(formData.get('file')).toBe(droppedFile)
+
+    expect(screen.getByText(/backend classification result/i)).toBeTruthy()
+    expect(screen.getByText('mobilenet_v2_ewaste_v1')).toBeTruthy()
+    expect(screen.getByText('21.12 ms')).toBeTruthy()
+    expect(screen.getByText(/top predictions/i)).toBeTruthy()
+    expect(screen.getByText('95.7%')).toBeTruthy()
+    expect(screen.getByText(/hazardous materials/i)).toBeTruthy()
+    expect(screen.getByText(/lithium-ion batteries and lead solder/i)).toBeTruthy()
+    expect(screen.getByText(/environmental impact/i)).toBeTruthy()
+    expect(screen.getByText(/crushed cells cause thermal runaway fires/i)).toBeTruthy()
+
+    const saved = loadHistory().records
+    expect(saved).toHaveLength(1)
+    expect(saved[0].source).toBe('real')
+    expect(saved[0].model_id).toBe('mobilenet_v2_ewaste_v1')
   })
 })

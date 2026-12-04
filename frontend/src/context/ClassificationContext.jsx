@@ -137,6 +137,12 @@ export function ClassificationProvider({ children }) {
         is_confident: record.is_confident,
         confidence_threshold: record.confidence_threshold ?? 0.6,
         uncertainty_notice: record.uncertainty_notice ?? null,
+        uncertainty_method: record.uncertainty_method ?? null,
+        model_id: record.model_id ?? null,
+        inference_time_ms: record.inference_time_ms ?? null,
+        top_predictions: Array.isArray(record.top_predictions)
+          ? record.top_predictions
+          : [],
         image: record.image_metadata || {
           filename: 'Saved record',
           content_type: null,

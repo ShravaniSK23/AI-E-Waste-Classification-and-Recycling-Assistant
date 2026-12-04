@@ -110,8 +110,10 @@ export function Scanner({ decodeImage } = {}) {
   )
 
   const handleFileInputChange = async (event) => {
-    const files = event.target.files
-    event.target.value = ''
+    const input = event.target
+    // Snapshot live FileList before clearing input.value (which empties FileList in browsers).
+    const files = input.files ? Array.from(input.files) : []
+    input.value = ''
     const selection = validateFileSelection(files)
     if (!selection.valid) {
       setValidationError(selection.error)
@@ -127,7 +129,10 @@ export function Scanner({ decodeImage } = {}) {
 
     if (isClassifying) return
 
-    const selection = validateFileSelection(event.dataTransfer?.files)
+    const files = event.dataTransfer?.files
+      ? Array.from(event.dataTransfer.files)
+      : []
+    const selection = validateFileSelection(files)
     if (!selection.valid) {
       setValidationError(selection.error)
       return
@@ -300,6 +305,9 @@ export function Scanner({ decodeImage } = {}) {
                   }}
                   onDragOver={(e) => {
                     e.preventDefault()
+                    if (e.dataTransfer) {
+                      e.dataTransfer.dropEffect = 'copy'
+                    }
                     setIsDragging(true)
                   }}
                   onDragLeave={(e) => {
@@ -639,9 +647,11 @@ export function Scanner({ decodeImage } = {}) {
                   <div className="flex items-center justify-between text-[#17211B]">
                     <span>CNN Classifier:</span>
                     <span className="font-semibold">
-                      {healthState.data.integrations.cnn.configured
-                        ? 'Configured'
-                        : 'Not Configured'}
+                      {healthState.data.integrations.cnn.status === 'ready'
+                        ? 'Ready'
+                        : healthState.data.integrations.cnn.configured
+                          ? 'Configured'
+                          : 'Not Configured'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-[#17211B]">

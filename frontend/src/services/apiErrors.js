@@ -24,8 +24,15 @@ export class ApiServiceError extends Error {
 }
 
 function getFriendlyBackendMessage(code, rawMessage, status) {
-  if (code === 'classifier_not_configured' || code === 'classifier_not_integrated') {
-    return 'The backend CNN classification model is not connected yet (HTTP 503). Enable Demo Mode to preview the workflow, or connect a trained model on the backend.'
+  if (
+    code === 'classifier_not_configured' ||
+    code === 'classifier_not_integrated' ||
+    code === 'classifier_model_missing' ||
+    code === 'classifier_runtime_unavailable'
+  ) {
+    return rawMessage && typeof rawMessage === 'string'
+      ? rawMessage
+      : 'The backend CNN classification model is not ready (HTTP 503). Check backend model configuration or enable Demo Mode.'
   }
   if (code === 'llm_not_configured' || code === 'llm_not_integrated') {
     return 'The backend Gemini assistant is not configured yet (HTTP 503).'
