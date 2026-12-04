@@ -24,3 +24,4 @@ models/*.onnx
 # System
 .DS_Store
 Thumbs.db
+!.env.example
