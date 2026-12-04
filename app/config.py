@@ -1,0 +1,121 @@
+import os
+from functools import lru_cache
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(dotenv_path=BACKEND_DIR / ".env", override=False)
+
+
+def _parse_bool(value: str | None, default: bool = False) -> bool:
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _parse_int(value: str | None, default: int) -> int:
+    if value is None or not value.strip():
+        return default
+    return int(value.strip())
+
+
+def _parse_float(value: str | None, default: float) -> float:
+    if value is None or not value.strip():
+        return default
+    return float(value.strip())
+
+
+def _parse_origins(value: str | None) -> list[str]:
+    if not value or not value.strip():
+        return ["http://localhost:3000", "http://127.0.0.1:3000"]
+    origins = [origin.strip() for origin in value.split(",") if origin.strip()]
+    # Disallow wildcard origins to enforce restricted CORS configuration.
+    return [origin for origin in origins if origin != "*"] or [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
+
+
+class Settings(BaseModel):
+    """Application settings loaded from environment variables."""
+
+    app_name: str = Field(default="AI E-Waste Classification & Recycling Assistant")
+    app_version: str = Field(default="0.1.0")
+    environment: str = Field(default="development")
+    host: str = Field(default="127.0.0.1")
+    port: int = Field(default=8000)
+
+    cors_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
+
+    max_upload_size_bytes: int = Field(default=5 * 1024 * 1024, gt=0)
+    min_image_dimension: int = Field(default=16, ge=1)
+    max_image_dimension: int = Field(default=10000, ge=16)
+
+    recycling_data_path: Path = Field(
+        default=BACKEND_DIR / "app" / "data" / "recycling_guidance.json"
+    )
+
+    # Future CNN classifier settings (disabled until trained model is integrated)
+    cnn_model_enabled: bool = Field(default=False)
+    cnn_model_path: str = Field(default="")
+    cnn_confidence_threshold: float = Field(default=0.60, ge=0.0, le=1.0)
+
+    # Future optional LLM assistant settings (disabled until provider is integrated)
+    llm_enabled: bool = Field(default=False)
+    llm_provider: str = Field(default="")
+    llm_model_name: str = Field(default="")
+    llm_api_key: str = Field(default="", repr=False)
+
+    @property
+    def is_cnn_configured(self) -> bool:
+        """Whether CNN integration settings are enabled and provide a model path."""
+        return bool(self.cnn_model_enabled and self.cnn_model_path.strip())
+
+    @property
+    def is_llm_configured(self) -> bool:
+        """Whether optional LLM integration settings are enabled and populated."""
+        return bool(
+            self.llm_enabled
+            and self.llm_provider.strip()
+            and self.llm_api_key.strip()
+        )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Load and cache settings from environment variables."""
+    raw_data_path = os.getenv("RECYCLING_DATA_PATH", "app/data/recycling_guidance.json").strip()
+    data_path = Path(raw_data_path)
+    if not data_path.is_absolute():
+        data_path = BACKEND_DIR / data_path
+
+    return Settings(
+        app_name=os.getenv(
+            "APP_NAME", "AI E-Waste Classification & Recycling Assistant"
+        ),
+        app_version=os.getenv("APP_VERSION", "0.1.0"),
+        environment=os.getenv("ENVIRONMENT", "development"),
+        host=os.getenv("HOST", "127.0.0.1"),
+        port=_parse_int(os.getenv("PORT"), 8000),
+        cors_origins=_parse_origins(os.getenv("CORS_ORIGINS")),
+        max_upload_size_bytes=_parse_int(
+            os.getenv("MAX_UPLOAD_SIZE_BYTES"), 5 * 1024 * 1024
+        ),
+        min_image_dimension=_parse_int(os.getenv("MIN_IMAGE_DIMENSION"), 16),
+        max_image_dimension=_parse_int(os.getenv("MAX_IMAGE_DIMENSION"), 10000),
+        recycling_data_path=data_path,
+        cnn_model_enabled=_parse_bool(os.getenv("CNN_MODEL_ENABLED"), False),
+        cnn_model_path=os.getenv("CNN_MODEL_PATH", "").strip(),
+        cnn_confidence_threshold=_parse_float(
+            os.getenv("CNN_CONFIDENCE_THRESHOLD"), 0.60
+        ),
+        llm_enabled=_parse_bool(os.getenv("LLM_ENABLED"), False),
+        llm_provider=os.getenv("LLM_PROVIDER", "").strip(),
+        llm_model_name=os.getenv("LLM_MODEL_NAME", "").strip(),
+        llm_api_key=os.getenv("LLM_API_KEY", "").strip(),
+    )
+
