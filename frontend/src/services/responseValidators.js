@@ -17,6 +17,11 @@ function normalizeOptionalString(value) {
   return typeof value === 'string' && value.trim() ? value : null
 }
 
+function normalizeStringArray(value) {
+  if (!Array.isArray(value)) return []
+  return value.filter((item) => typeof item === 'string' && item.trim())
+}
+
 function validateTopPredictions(rawList) {
   if (!Array.isArray(rawList)) return []
   return rawList
@@ -55,11 +60,15 @@ export function validateRecyclingGuidanceResponse(data) {
     category: data.category,
     description: data.description,
     recyclability: normalizeOptionalString(data.recyclability),
+    recoverable_materials: normalizeStringArray(data.recoverable_materials),
     recycling_recommendation: data.recycling_recommendation,
     disposal_guidance: data.disposal_guidance,
     safety_precautions: data.safety_precautions,
     hazardous_materials: normalizeOptionalString(data.hazardous_materials),
     environmental_impact: normalizeOptionalString(data.environmental_impact),
+    repair_and_refurbishment: normalizeOptionalString(
+      data.repair_and_refurbishment,
+    ),
     is_illustrative:
       typeof data.is_illustrative === 'boolean' ? data.is_illustrative : true,
     disclaimer: data.disclaimer,
@@ -76,14 +85,21 @@ export function validateClassificationResponse(data) {
 
   assertString(data.predicted_category, 'predicted_category')
 
+  const confidence =
+    data.confidence === null || data.confidence === undefined
+      ? null
+      : data.confidence
+
   if (
-    typeof data.confidence !== 'number' ||
-    Number.isNaN(data.confidence) ||
-    data.confidence < 0 ||
-    data.confidence > 1
+    confidence !== null &&
+    (typeof confidence !== 'number' ||
+      Number.isNaN(confidence) ||
+      confidence < 0 ||
+      confidence > 1)
   ) {
     throw new ApiServiceError({
-      message: "Invalid server response: 'confidence' must be between 0 and 1.",
+      message:
+        "Invalid server response: 'confidence' must be null or between 0 and 1.",
       code: 'malformed_response',
     })
   }
@@ -95,15 +111,21 @@ export function validateClassificationResponse(data) {
     })
   }
 
+  const confidenceThreshold =
+    data.confidence_threshold === null || data.confidence_threshold === undefined
+      ? null
+      : data.confidence_threshold
+
   if (
-    typeof data.confidence_threshold !== 'number' ||
-    Number.isNaN(data.confidence_threshold) ||
-    data.confidence_threshold < 0 ||
-    data.confidence_threshold > 1
+    confidenceThreshold !== null &&
+    (typeof confidenceThreshold !== 'number' ||
+      Number.isNaN(confidenceThreshold) ||
+      confidenceThreshold < 0 ||
+      confidenceThreshold > 1)
   ) {
     throw new ApiServiceError({
       message:
-        "Invalid server response: 'confidence_threshold' must be between 0 and 1.",
+        "Invalid server response: 'confidence_threshold' must be null or between 0 and 1.",
       code: 'malformed_response',
     })
   }
@@ -134,10 +156,17 @@ export function validateClassificationResponse(data) {
   }
 
   return {
+    classification_mode:
+      typeof data.classification_mode === 'string' &&
+      data.classification_mode.trim()
+        ? data.classification_mode
+        : confidence === null
+          ? 'vision'
+          : 'cnn',
     predicted_category: data.predicted_category,
-    confidence: data.confidence,
+    confidence,
     is_confident: data.is_confident,
-    confidence_threshold: data.confidence_threshold,
+    confidence_threshold: confidenceThreshold,
     uncertainty_notice:
       typeof data.uncertainty_notice === 'string'
         ? data.uncertainty_notice
@@ -150,6 +179,20 @@ export function validateClassificationResponse(data) {
         ? data.inference_time_ms
         : null,
     top_predictions: validateTopPredictions(data.top_predictions),
+    identified_object: normalizeOptionalString(data.identified_object),
+    is_electronic:
+      typeof data.is_electronic === 'boolean' ? data.is_electronic : null,
+    appears_discarded_or_damaged: normalizeOptionalString(
+      data.appears_discarded_or_damaged,
+    ),
+    visible_condition: normalizeOptionalString(data.visible_condition),
+    alternative_identification: normalizeOptionalString(
+      data.alternative_identification,
+    ),
+    hazardous_components: normalizeStringArray(data.hazardous_components),
+    identification_explanation: normalizeOptionalString(
+      data.identification_explanation,
+    ),
     image: {
       filename:
         typeof data.image.filename === 'string' ? data.image.filename : null,

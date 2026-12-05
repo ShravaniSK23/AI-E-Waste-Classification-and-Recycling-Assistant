@@ -59,6 +59,7 @@ export function Results() {
   }
 
   const {
+    classification_mode,
     predicted_category,
     confidence,
     is_confident,
@@ -67,13 +68,30 @@ export function Results() {
     model_id,
     inference_time_ms,
     top_predictions,
+    identified_object,
+    is_electronic,
+    appears_discarded_or_damaged,
+    visible_condition,
+    alternative_identification,
+    hazardous_components,
+    identification_explanation,
     image,
     recycling_guidance,
     llm_explanation,
   } = classificationResult
 
-  const confidencePercent = Math.round(confidence * 100)
-  const thresholdPercent = Math.round(confidence_threshold * 100)
+  const hasNumericConfidence =
+    typeof confidence === 'number' && !Number.isNaN(confidence)
+  const confidencePercent = hasNumericConfidence
+    ? Math.round(confidence * 100)
+    : null
+  const thresholdPercent =
+    typeof confidence_threshold === 'number' &&
+    !Number.isNaN(confidence_threshold)
+      ? Math.round(confidence_threshold * 100)
+      : null
+  const isNonElectronic =
+    is_electronic === false || predicted_category === 'non_electronic'
   const categoryLabel = formatCategoryLabel(predicted_category)
   const formattedTime = classificationTimestamp
     ? new Date(classificationTimestamp).toLocaleString()
@@ -206,62 +224,161 @@ export function Results() {
                     Predicted Category
                   </p>
                   <h2 className="mt-1 text-2xl font-extrabold text-[#14532D] sm:text-3xl">
-                    {categoryLabel}
+                    {identified_object || categoryLabel}
                   </h2>
                   <p className="mt-1 text-xs text-[#4A5A50]">
-                    Category key:{' '}
+                    Canonical category:{' '}
                     <code className="rounded bg-[#F1F5EF] px-1.5 py-0.5 text-[#17211B]">
                       {predicted_category}
                     </code>
+                    {classification_mode && (
+                      <span className="ml-2 uppercase text-[#4A5A50]">
+                        · {classification_mode} mode
+                      </span>
+                    )}
                   </p>
                 </div>
 
-                {is_confident ? (
+                {isNonElectronic ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-800">
+                    <Info className="h-3.5 w-3.5 text-slate-700" aria-hidden="true" />
+                    <span>Non-Electronic Item</span>
+                  </span>
+                ) : is_confident ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/30 bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#14532D]">
                     <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
-                    <span>Confident Prediction</span>
+                    <span>Confident Identification</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
                     <AlertTriangle className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
-                    <span>Uncertain Prediction</span>
+                    <span>Uncertain Identification</span>
                   </span>
                 )}
               </div>
 
-              {/* Confidence Bar */}
-              <div className="mt-6">
-                <div className="flex items-baseline justify-between text-sm">
-                  <span className="font-semibold text-[#17211B]">
-                    Confidence Score
-                  </span>
-                  <span className="text-lg font-extrabold text-[#14532D]">
-                    {confidencePercent}%
-                  </span>
-                </div>
-                <div
-                  role="progressbar"
-                  aria-label="Prediction confidence percentage"
-                  aria-valuenow={confidencePercent}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  className="mt-2 h-3 w-full overflow-hidden rounded-full border border-[#DCE4DA] bg-[#F1F5EF]"
-                >
+              {/* Confidence Bar (CNN / Demo) or Vision Identification Status */}
+              {confidencePercent !== null ? (
+                <div className="mt-6">
+                  <div className="flex items-baseline justify-between text-sm">
+                    <span className="font-semibold text-[#17211B]">
+                      Confidence Score
+                    </span>
+                    <span className="text-lg font-extrabold text-[#14532D]">
+                      {confidencePercent}%
+                    </span>
+                  </div>
                   <div
-                    className={`h-full rounded-full transition-all duration-300 ${
-                      is_confident ? 'bg-[#10B981]' : 'bg-amber-500'
-                    }`}
-                    style={{ width: `${confidencePercent}%` }}
-                  />
+                    role="progressbar"
+                    aria-label="Prediction confidence percentage"
+                    aria-valuenow={confidencePercent}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="mt-2 h-3 w-full overflow-hidden rounded-full border border-[#DCE4DA] bg-[#F1F5EF]"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        is_confident ? 'bg-[#10B981]' : 'bg-amber-500'
+                      }`}
+                      style={{ width: `${confidencePercent}%` }}
+                    />
+                  </div>
+                  {thresholdPercent !== null && (
+                    <p className="mt-2 text-xs text-[#4A5A50]">
+                      Backend confidence threshold: {thresholdPercent}% (
+                      {is_confident
+                        ? 'meets or exceeds threshold'
+                        : 'below threshold — treat with caution'}
+                      )
+                    </p>
+                  )}
                 </div>
-                <p className="mt-2 text-xs text-[#4A5A50]">
-                  Backend confidence threshold: {thresholdPercent}% (
-                  {is_confident
-                    ? 'meets or exceeds threshold'
-                    : 'below threshold — treat with caution'}
-                  )
-                </p>
-              </div>
+              ) : (
+                <div className="mt-5 rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4 text-xs text-[#4A5A50]">
+                  <p className="font-semibold text-[#17211B]">
+                    Identification Status:{' '}
+                    <span className="text-[#14532D]">
+                      {isNonElectronic
+                        ? 'Non-Electronic Object Detected'
+                        : is_confident
+                          ? 'Confident Multimodal Identification'
+                          : 'Uncertain — Needs Verification'}
+                    </span>
+                  </p>
+                  <p className="mt-1">
+                    Multimodal vision classification does not emit fabricated
+                    numerical probabilities; certainty is determined from
+                    structured visual evidence.
+                  </p>
+                </div>
+              )}
+
+              {/* Vision Observation Details */}
+              {(visible_condition ||
+                appears_discarded_or_damaged ||
+                alternative_identification ||
+                identification_explanation ||
+                (Array.isArray(hazardous_components) &&
+                  hazardous_components.length > 0)) && (
+                <div className="mt-5 space-y-3 rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4 text-xs">
+                  {identification_explanation && (
+                    <p className="leading-relaxed text-[#17211B]">
+                      <strong className="font-semibold text-[#14532D]">
+                        Visual Analysis:
+                      </strong>{' '}
+                      {identification_explanation}
+                    </p>
+                  )}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {visible_condition && (
+                      <div>
+                        <p className="font-medium text-[#4A5A50]">
+                          Visible Condition
+                        </p>
+                        <p className="mt-0.5 font-semibold text-[#17211B]">
+                          {visible_condition}
+                        </p>
+                      </div>
+                    )}
+                    {appears_discarded_or_damaged && (
+                      <div>
+                        <p className="font-medium text-[#4A5A50]">
+                          Appears Discarded / Damaged
+                        </p>
+                        <p className="mt-0.5 font-semibold capitalize text-[#17211B]">
+                          {appears_discarded_or_damaged}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  {alternative_identification && (
+                    <p className="text-[#4A5A50]">
+                      <strong className="font-semibold text-[#17211B]">
+                        Alternative Possibility:
+                      </strong>{' '}
+                      {alternative_identification}
+                    </p>
+                  )}
+                  {Array.isArray(hazardous_components) &&
+                    hazardous_components.length > 0 && (
+                      <div>
+                        <p className="font-medium text-[#4A5A50]">
+                          Potential Hazardous Components
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {hazardous_components.map((comp) => (
+                            <span
+                              key={comp}
+                              className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900"
+                            >
+                              {comp}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                </div>
+              )}
 
               {/* Model Identifier & Inference Time */}
               {(model_id || typeof inference_time_ms === 'number') && (
@@ -397,6 +514,15 @@ export function Results() {
                       <p className="mt-1.5 text-sm leading-relaxed text-[#17211B]">
                         {recycling_guidance.recyclability}
                       </p>
+                      {Array.isArray(recycling_guidance.recoverable_materials) &&
+                        recycling_guidance.recoverable_materials.length > 0 && (
+                          <p className="mt-2 text-xs text-[#4A5A50]">
+                            <strong className="font-semibold text-[#17211B]">
+                              Recoverable Materials:
+                            </strong>{' '}
+                            {recycling_guidance.recoverable_materials.join(', ')}
+                          </p>
+                        )}
                     </div>
                   )}
 
@@ -463,11 +589,36 @@ export function Results() {
                     </div>
                   )}
 
+                  {recycling_guidance.repair_and_refurbishment && (
+                    <div className="rounded-xl border border-[#DCE4DA] bg-[#F8FAF7] p-4">
+                      <div className="flex items-center gap-2 text-sm font-bold text-[#14532D]">
+                        <Info className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+                        <span>Repair &amp; Refurbishment</span>
+                      </div>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#17211B]">
+                        {recycling_guidance.repair_and_refurbishment}
+                      </p>
+                    </div>
+                  )}
+
                   <p className="rounded-lg border border-[#DCE4DA] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#4A5A50]">
                     <strong className="font-semibold text-[#17211B]">
                       Disclaimer:
                     </strong>{' '}
                     {recycling_guidance.disclaimer}
+                  </p>
+                </div>
+              ) : isNonElectronic ? (
+                <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-800">
+                  <p className="font-semibold text-slate-900">
+                    Not Identified as Electronic Waste
+                  </p>
+                  <p className="mt-1.5 leading-relaxed">
+                    This item does not appear to be electronic or electrical
+                    equipment, so e-waste recycling instructions are intentionally
+                    not provided. Dispose of it using regular municipal solid-waste
+                    rules, or upload a closer photo if an electronic device was
+                    obscured.
                   </p>
                 </div>
               ) : (

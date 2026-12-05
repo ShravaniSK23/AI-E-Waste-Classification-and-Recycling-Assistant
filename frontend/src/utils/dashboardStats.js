@@ -36,6 +36,7 @@ export function computeDashboardStats(records) {
       totalCount: 0,
       mockCount: 0,
       realCount: 0,
+      numericConfidenceCount: 0,
       averageConfidencePercent: null,
       topCategory: null,
       uniqueCategoriesCount: 0,
@@ -58,6 +59,7 @@ export function computeDashboardStats(records) {
   }
 
   let confidenceSum = 0
+  let numericConfidenceCount = 0
   let confidentCount = 0
   let uncertainCount = 0
   let mockCount = 0
@@ -68,11 +70,20 @@ export function computeDashboardStats(records) {
   const confBuckets = [0, 0, 0, 0]
 
   for (const rec of list) {
-    const conf =
+    const hasNumericConf =
       typeof rec.confidence === 'number' && !Number.isNaN(rec.confidence)
-        ? Math.min(1, Math.max(0, rec.confidence))
-        : 0
-    confidenceSum += conf
+
+    if (hasNumericConf) {
+      const conf = Math.min(1, Math.max(0, rec.confidence))
+      confidenceSum += conf
+      numericConfidenceCount += 1
+
+      const pct = Math.round(conf * 100)
+      if (pct < 40) confBuckets[0] += 1
+      else if (pct < 60) confBuckets[1] += 1
+      else if (pct < 80) confBuckets[2] += 1
+      else confBuckets[3] += 1
+    }
 
     if (rec.is_confident) confidentCount += 1
     else uncertainCount += 1
@@ -80,14 +91,8 @@ export function computeDashboardStats(records) {
     if (rec.source === 'real') realCount += 1
     else mockCount += 1
 
-    const cat = rec.predicted_category || 'unknown'
+    const cat = rec.predicted_category || 'unknown_electronic'
     categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1)
-
-    const pct = Math.round(conf * 100)
-    if (pct < 40) confBuckets[0] += 1
-    else if (pct < 60) confBuckets[1] += 1
-    else if (pct < 80) confBuckets[2] += 1
-    else confBuckets[3] += 1
 
     const parsedDate = new Date(rec.timestamp)
     const dayKey = Number.isNaN(parsedDate.getTime())
@@ -119,7 +124,10 @@ export function computeDashboardStats(records) {
     a.date.localeCompare(b.date),
   )
 
-  const averageConfidencePercent = Math.round((confidenceSum / totalCount) * 100)
+  const averageConfidencePercent =
+    numericConfidenceCount > 0
+      ? Math.round((confidenceSum / numericConfidenceCount) * 100)
+      : null
 
   const recentRecords = [...list]
     .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
@@ -129,6 +137,7 @@ export function computeDashboardStats(records) {
     totalCount,
     mockCount,
     realCount,
+    numericConfidenceCount,
     averageConfidencePercent,
     topCategory,
     uniqueCategoriesCount: categoryCounts.size,

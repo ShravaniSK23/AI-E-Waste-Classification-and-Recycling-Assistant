@@ -132,10 +132,17 @@ export function ClassificationProvider({ children }) {
       clearSelectedImage()
 
       const restoredClassification = {
+        classification_mode:
+          record.classification_mode ??
+          (record.confidence === null ? 'vision' : 'cnn'),
         predicted_category: record.predicted_category,
-        confidence: record.confidence,
+        confidence:
+          typeof record.confidence === 'number' ? record.confidence : null,
         is_confident: record.is_confident,
-        confidence_threshold: record.confidence_threshold ?? 0.6,
+        confidence_threshold:
+          typeof record.confidence_threshold === 'number'
+            ? record.confidence_threshold
+            : null,
         uncertainty_notice: record.uncertainty_notice ?? null,
         uncertainty_method: record.uncertainty_method ?? null,
         model_id: record.model_id ?? null,
@@ -143,6 +150,19 @@ export function ClassificationProvider({ children }) {
         top_predictions: Array.isArray(record.top_predictions)
           ? record.top_predictions
           : [],
+        identified_object: record.identified_object ?? null,
+        is_electronic:
+          typeof record.is_electronic === 'boolean'
+            ? record.is_electronic
+            : null,
+        appears_discarded_or_damaged:
+          record.appears_discarded_or_damaged ?? null,
+        visible_condition: record.visible_condition ?? null,
+        alternative_identification: record.alternative_identification ?? null,
+        hazardous_components: Array.isArray(record.hazardous_components)
+          ? record.hazardous_components
+          : [],
+        identification_explanation: record.identification_explanation ?? null,
         image: record.image_metadata || {
           filename: 'Saved record',
           content_type: null,

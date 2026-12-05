@@ -12,24 +12,24 @@ export const CORE_FEATURES = [
     id: 'classification',
     title: 'AI-Powered Classification',
     description:
-      'Identify electronic waste categories from uploaded photos using computer vision designed around a MobileNetV2 CNN pipeline.',
-    statusNote: 'CNN model integration planned — currently in Demo Mode',
+      'Identify electronic waste categories, visible condition, and non-electronic items from uploaded photos via Gemini multimodal vision (with optional ONNX CNN mode).',
+    statusNote: 'Live backend vision classification (Demo Mode optional)',
     iconName: 'ScanSearch',
   },
   {
     id: 'assistant',
     title: 'Intelligent Recycling Assistant',
     description:
-      'Ask targeted questions about an identified item and receive contextual recycling and disposal guidance powered by Gemini via the backend.',
-    statusNote: 'Gemini backend integration planned — currently in Demo Mode',
+      'Ask targeted follow-up questions about your scanned item and receive CPCB-aligned disposal and safety guidance powered by Gemini via the backend.',
+    statusNote: 'Live Gemini backend Q&A with scan context',
     iconName: 'MessageSquareText',
   },
   {
     id: 'disposal',
     title: 'Safe and Sustainable Disposal',
     description:
-      'Review clear disposal workflows and practical safety precautions before handling or dropping off aging electronics.',
-    statusNote: 'Guidance verified against backend knowledge base',
+      'Review clear disposal workflows, hazardous material warnings, and repair guidance aligned with CPCB E-Waste (Management) Rules.',
+    statusNote: 'Grounded in curated 21-entry backend knowledge base',
     iconName: 'ShieldCheck',
   },
 ]
@@ -45,13 +45,13 @@ export const HOW_IT_WORKS_STEPS = [
     step: '02',
     title: 'AI identifies the electronic waste category',
     description:
-      'Once connected, the backend validates the image and runs CNN classification. In Demo Mode, simulated results preview the workflow.',
+      'The backend validates the image with Pillow and runs Gemini multimodal identification (or optional experimental ONNX CNN classification).',
   },
   {
     step: '03',
     title: 'Receive recycling and disposal guidance',
     description:
-      'Review recommended drop-off actions, safety precautions, and optional AI assistant answers tailored to the detected category.',
+      'Review CPCB-aligned drop-off actions, hazardous material warnings, safety precautions, and context-aware AI assistant follow-ups.',
   },
 ]
 

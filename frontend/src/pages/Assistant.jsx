@@ -38,12 +38,12 @@ const GENERAL_SUGGESTED_QUESTIONS = [
   'What electronics should not go into household waste?',
 ]
 
-function buildContextQuestions(category) {
-  const label = formatCategoryLabel(category)
+function buildContextQuestions(category, identifiedObject) {
+  const label = identifiedObject || formatCategoryLabel(category)
   return [
     `What safety precautions apply to ${label}?`,
-    `How should I prepare a ${label} before drop-off?`,
-    `Can a ${label} go in household recycling?`,
+    `How should I prepare ${label} before drop-off?`,
+    `Give me battery precautions for the same photo I uploaded.`,
   ]
 }
 
@@ -80,7 +80,10 @@ export function Assistant() {
   const suggestedQuestions = useMemo(() => {
     if (assistantContext?.predicted_category) {
       return [
-        ...buildContextQuestions(assistantContext.predicted_category),
+        ...buildContextQuestions(
+          assistantContext.predicted_category,
+          assistantContext.recycling_context?.identified_object,
+        ),
         ...GENERAL_SUGGESTED_QUESTIONS.slice(0, 4),
       ]
     }
@@ -135,12 +138,26 @@ export function Assistant() {
     inFlightRef.current = true
     setIsSending(true)
 
+    const historyForRequest = messages
+      .filter(
+        (m) =>
+          (m.role === 'user' || m.role === 'assistant') &&
+          m.id !== retryMessageId &&
+          m.retryForId !== retryMessageId,
+      )
+      .slice(-12)
+      .map((m) => ({
+        role: m.role,
+        content: m.content,
+      }))
+
     try {
       const response = await askAssistant(
         {
           question,
           predicted_category: assistantContext?.predicted_category || null,
           recycling_context: assistantContext?.recycling_context ?? null,
+          conversation_history: historyForRequest,
         },
         {
           signal: controller.signal,
@@ -562,10 +579,11 @@ export function Assistant() {
                 Backend Contract Notice
               </p>
               <p className="mt-1.5">
-                Each request sends only <code>question</code>, optional{' '}
-                <code>predicted_category</code>, and optional{' '}
+                Each request sends your current <code>question</code>, recent{' '}
+                <code>conversation_history</code>, optional{' '}
+                <code>predicted_category</code>, and{' '}
                 <code>recycling_context</code> to <code>POST /api/assistant</code>.
-                Chat history stays local in your browser session.
+                Chat history stays in your browser session only.
               </p>
               <p className="mt-2 flex items-center gap-1.5 text-[#17211B]">
                 <RefreshCw className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />

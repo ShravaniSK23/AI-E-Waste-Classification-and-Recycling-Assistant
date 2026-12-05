@@ -4,6 +4,7 @@ pydantic>=2.9.0
 python-multipart>=0.0.12
 pillow>=10.4.0
 python-dotenv>=1.0.1
+google-genai>=1.0.0
 numpy>=1.26.0
 onnxruntime>=1.20.0
 onnx>=1.16.0

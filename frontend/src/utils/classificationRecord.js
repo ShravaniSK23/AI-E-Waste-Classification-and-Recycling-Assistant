@@ -1,6 +1,5 @@
 /**
  * Build the request context structure expected by POST /api/assistant.
- * Intentionally excludes unsupported conversation history fields.
  */
 export function buildAssistantContext(classification) {
   if (!classification) return null
@@ -8,24 +7,43 @@ export function buildAssistantContext(classification) {
   const guidance = classification.recycling_guidance
   return {
     predicted_category: classification.predicted_category,
-    recycling_context: guidance
-      ? {
-          category: guidance.category,
-          description: guidance.description,
-          recyclability: guidance.recyclability ?? null,
-          recycling_recommendation: guidance.recycling_recommendation,
-          disposal_guidance: guidance.disposal_guidance,
-          safety_precautions: guidance.safety_precautions,
-          hazardous_materials: guidance.hazardous_materials ?? null,
-          environmental_impact: guidance.environmental_impact ?? null,
-          is_illustrative: guidance.is_illustrative,
-        }
-      : null,
+    recycling_context: {
+      classification_mode: classification.classification_mode ?? null,
+      identified_object: classification.identified_object ?? null,
+      is_electronic: classification.is_electronic ?? null,
+      appears_discarded_or_damaged:
+        classification.appears_discarded_or_damaged ?? null,
+      visible_condition: classification.visible_condition ?? null,
+      alternative_identification:
+        classification.alternative_identification ?? null,
+      hazardous_components: Array.isArray(classification.hazardous_components)
+        ? classification.hazardous_components
+        : [],
+      is_confident: classification.is_confident ?? null,
+      uncertainty_notice: classification.uncertainty_notice ?? null,
+      ...(guidance
+        ? {
+            category: guidance.category,
+            description: guidance.description,
+            recyclability: guidance.recyclability ?? null,
+            recoverable_materials: Array.isArray(guidance.recoverable_materials)
+              ? guidance.recoverable_materials
+              : [],
+            recycling_recommendation: guidance.recycling_recommendation,
+            disposal_guidance: guidance.disposal_guidance,
+            safety_precautions: guidance.safety_precautions,
+            hazardous_materials: guidance.hazardous_materials ?? null,
+            environmental_impact: guidance.environmental_impact ?? null,
+            repair_and_refurbishment: guidance.repair_and_refurbishment ?? null,
+            is_illustrative: guidance.is_illustrative,
+          }
+        : {}),
+    },
   }
 }
 
 /**
- * Normalized classification record structure prepared for Phase 5 History & Dashboard.
+ * Normalized classification record structure for History & Dashboard.
  */
 export function buildClassificationRecord({
   classification,
@@ -43,10 +61,19 @@ export function buildClassificationRecord({
   return {
     id: uniqueId,
     timestamp,
+    classification_mode:
+      classification.classification_mode ??
+      (classification.confidence === null ? 'vision' : 'cnn'),
     predicted_category: classification.predicted_category,
-    confidence: classification.confidence,
+    confidence:
+      typeof classification.confidence === 'number'
+        ? classification.confidence
+        : null,
     is_confident: classification.is_confident,
-    confidence_threshold: classification.confidence_threshold,
+    confidence_threshold:
+      typeof classification.confidence_threshold === 'number'
+        ? classification.confidence_threshold
+        : null,
     uncertainty_notice: classification.uncertainty_notice ?? null,
     uncertainty_method: classification.uncertainty_method ?? null,
     model_id: classification.model_id ?? null,
@@ -54,6 +81,21 @@ export function buildClassificationRecord({
     top_predictions: Array.isArray(classification.top_predictions)
       ? classification.top_predictions
       : [],
+    identified_object: classification.identified_object ?? null,
+    is_electronic:
+      typeof classification.is_electronic === 'boolean'
+        ? classification.is_electronic
+        : null,
+    appears_discarded_or_damaged:
+      classification.appears_discarded_or_damaged ?? null,
+    visible_condition: classification.visible_condition ?? null,
+    alternative_identification:
+      classification.alternative_identification ?? null,
+    hazardous_components: Array.isArray(classification.hazardous_components)
+      ? classification.hazardous_components
+      : [],
+    identification_explanation:
+      classification.identification_explanation ?? null,
     source,
     image_metadata: classification.image,
     thumbnail,
@@ -63,8 +105,7 @@ export function buildClassificationRecord({
 }
 
 /**
- * Generate a compact JPEG thumbnail data URL (<= 160px) for future Phase 5
- * history storage, avoiding full-resolution base64 persistence.
+ * Generate a compact JPEG thumbnail data URL (<= 160px) for history storage.
  */
 export async function createLightweightThumbnail(file, maxDimension = 160) {
   if (!file || typeof document === 'undefined') return null

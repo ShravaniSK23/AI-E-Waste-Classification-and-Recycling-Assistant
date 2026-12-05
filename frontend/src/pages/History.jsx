@@ -78,10 +78,10 @@ export function History() {
         return Date.parse(a.timestamp) - Date.parse(b.timestamp)
       }
       if (sortBy === 'conf_desc') {
-        return b.confidence - a.confidence
+        return (b.confidence ?? -1) - (a.confidence ?? -1)
       }
       if (sortBy === 'conf_asc') {
-        return a.confidence - b.confidence
+        return (a.confidence ?? 2) - (b.confidence ?? 2)
       }
       return Date.parse(b.timestamp) - Date.parse(a.timestamp)
     })
@@ -311,10 +311,15 @@ export function History() {
             ) : (
               <div className="mt-6 grid gap-4 md:grid-cols-2">
                 {filteredRecords.map((rec) => {
-                  const confidencePercent = Math.round(rec.confidence * 100)
-                  const categoryLabel = formatCategoryLabel(
-                    rec.predicted_category,
-                  )
+                  const hasNumericConf =
+                    typeof rec.confidence === 'number' &&
+                    !Number.isNaN(rec.confidence)
+                  const confidencePercent = hasNumericConf
+                    ? Math.round(rec.confidence * 100)
+                    : null
+                  const categoryLabel =
+                    rec.identified_object ||
+                    formatCategoryLabel(rec.predicted_category)
 
                   return (
                     <article
@@ -388,10 +393,23 @@ export function History() {
                             {categoryLabel}
                           </h2>
                           <p className="mt-0.5 text-xs text-[#4A5A50]">
-                            Confidence:{' '}
-                            <strong className="font-semibold text-[#14532D]">
-                              {confidencePercent}%
-                            </strong>
+                            {confidencePercent !== null ? (
+                              <>
+                                Confidence:{' '}
+                                <strong className="font-semibold text-[#14532D]">
+                                  {confidencePercent}%
+                                </strong>
+                              </>
+                            ) : (
+                              <>
+                                Mode:{' '}
+                                <strong className="font-semibold text-[#14532D]">
+                                  {rec.classification_mode === 'vision'
+                                    ? 'Vision'
+                                    : 'CNN'}
+                                </strong>
+                              </>
+                            )}
                             {rec.image_metadata?.filename
                               ? ` · ${rec.image_metadata.filename}`
                               : ''}

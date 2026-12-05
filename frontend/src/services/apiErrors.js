@@ -28,14 +28,25 @@ function getFriendlyBackendMessage(code, rawMessage, status) {
     code === 'classifier_not_configured' ||
     code === 'classifier_not_integrated' ||
     code === 'classifier_model_missing' ||
-    code === 'classifier_runtime_unavailable'
+    code === 'classifier_runtime_unavailable' ||
+    code === 'vision_not_configured' ||
+    code === 'vision_model_not_configured' ||
+    code === 'vision_sdk_unavailable'
   ) {
     return rawMessage && typeof rawMessage === 'string'
       ? rawMessage
-      : 'The backend CNN classification model is not ready (HTTP 503). Check backend model configuration or enable Demo Mode.'
+      : 'The backend image classification service is not ready (HTTP 503). Check backend configuration or enable Demo Mode.'
   }
-  if (code === 'llm_not_configured' || code === 'llm_not_integrated') {
-    return 'The backend Gemini assistant is not configured yet (HTTP 503).'
+  if (
+    code === 'llm_not_configured' ||
+    code === 'llm_not_integrated' ||
+    code === 'llm_model_not_configured' ||
+    code === 'llm_provider_unsupported' ||
+    code === 'llm_sdk_unavailable'
+  ) {
+    return rawMessage && typeof rawMessage === 'string'
+      ? rawMessage
+      : 'The backend Gemini assistant is not configured yet (HTTP 503).'
   }
   if (rawMessage && typeof rawMessage === 'string') {
     return rawMessage

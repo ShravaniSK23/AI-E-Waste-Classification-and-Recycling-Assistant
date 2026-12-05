@@ -8,12 +8,16 @@ export const MAX_ASSISTANT_QUESTION_LENGTH = 1000
 export const MAX_PREDICTED_CATEGORY_LENGTH = 120
 
 /**
- * Submit a single question to POST /api/assistant.
- * Strictly sends only { question, predicted_category, recycling_context }
- * without unsupported conversation history fields.
+ * Submit a question to POST /api/assistant with optional classification context
+ * and conversation history.
  */
 export async function askAssistant(
-  { question, predicted_category = null, recycling_context = null },
+  {
+    question,
+    predicted_category = null,
+    recycling_context = null,
+    conversation_history = [],
+  },
   {
     signal,
     useMockApi = getEnvConfig().useMockApi,
@@ -43,10 +47,29 @@ export async function askAssistant(
       ? predicted_category.trim().slice(0, MAX_PREDICTED_CATEGORY_LENGTH)
       : null
 
+  const normalizedHistory = Array.isArray(conversation_history)
+    ? conversation_history
+        .filter(
+          (item) =>
+            item &&
+            (item.role === 'user' || item.role === 'assistant') &&
+            typeof item.content === 'string' &&
+            item.content.trim().length > 0,
+        )
+        .slice(-12)
+        .map((item) => ({
+          role: item.role,
+          content: item.content.trim().slice(0, 4000),
+        }))
+    : []
+
   const payload = {
     question: trimmedQuestion,
     predicted_category: normalizedCategory,
     recycling_context: recycling_context ?? null,
+    ...(normalizedHistory.length > 0
+      ? { conversation_history: normalizedHistory }
+      : {}),
   }
 
   if (useMockApi) {

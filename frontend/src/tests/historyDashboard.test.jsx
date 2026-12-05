@@ -19,7 +19,7 @@ function makeRecord(overrides = {}) {
     id: overrides.id || 'rec_1',
     timestamp: overrides.timestamp || '2026-12-04T10:00:00.000Z',
     predicted_category: overrides.predicted_category || 'battery',
-    confidence: overrides.confidence ?? 0.9,
+    confidence: 'confidence' in overrides ? overrides.confidence : 0.9,
     is_confident: overrides.is_confident ?? true,
     confidence_threshold: 0.6,
     uncertainty_notice: overrides.uncertainty_notice ?? null,
@@ -97,6 +97,18 @@ describe('History persistence and Dashboard analytics', () => {
     expect(allStats.uncertainCount).toBe(1)
     expect(allStats.mockCount).toBe(2)
     expect(allStats.realCount).toBe(1)
+
+    const visionRecords = [
+      makeRecord({ id: 'v1', predicted_category: 'laptop', confidence: null, is_confident: true, source: 'real' }),
+      makeRecord({ id: 'v2', predicted_category: 'non_electronic', confidence: null, is_confident: true, source: 'real' }),
+    ]
+    const visionStats = computeDashboardStats(visionRecords)
+    expect(visionStats.totalCount).toBe(2)
+    expect(visionStats.averageConfidencePercent).toBeNull()
+    expect(visionStats.numericConfidenceCount).toBe(0)
+    expect(visionStats.realCount).toBe(2)
+    expect(saveHistoryRecord(visionRecords[0]).records.length).toBeGreaterThanOrEqual(1)
+    clearAllHistory()
 
     const realOnly = filterRecordsForAnalytics(records, { sourceFilter: 'real' })
     expect(realOnly).toHaveLength(1)

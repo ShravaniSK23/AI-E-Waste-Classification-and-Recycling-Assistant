@@ -70,6 +70,11 @@ def test_high_and_low_confidence_handling(monkeypatch) -> None:
 def test_low_confidence_endpoint_omits_recycling_guidance(
     monkeypatch, client: TestClient
 ) -> None:
+    monkeypatch.setenv("CLASSIFICATION_MODE", "cnn")
+    monkeypatch.setenv("CNN_MODEL_ENABLED", "true")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
     monkeypatch.setattr(
         classifier_service.ClassifierService,
         "_get_or_load_model",
@@ -110,10 +115,16 @@ def test_invalid_model_output_raises_structured_error(monkeypatch) -> None:
 
 
 def test_real_mobilenet_model_loads_and_classifies_end_to_end(
+    monkeypatch,
     client: TestClient,
 ) -> None:
+    monkeypatch.setenv("CLASSIFICATION_MODE", "cnn")
+    monkeypatch.setenv("CNN_MODEL_ENABLED", "true")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
     clear_model_cache()
-    settings = Settings()
+    settings = Settings(classification_mode="cnn", cnn_model_enabled=True)
     model_path = settings.resolved_cnn_model_path
     assert model_path is not None and model_path.is_file()
 

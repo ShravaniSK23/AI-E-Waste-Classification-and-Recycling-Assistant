@@ -10,6 +10,13 @@ load_dotenv(dotenv_path=BACKEND_DIR / ".env", override=False)
 
 DEFAULT_MODEL_RELATIVE_PATH = "models/mobilenet_v2.onnx"
 DEFAULT_MODEL_ID = "mobilenet_v2_ewaste_v1"
+DEFAULT_CLASSIFICATION_MODE = "vision"
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
 
 
 def _parse_bool(value: str | None, default: bool = False) -> bool:
@@ -30,12 +37,13 @@ def _parse_float(value: str | None, default: float) -> float:
     return float(value.strip())
 
 
-DEFAULT_CORS_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+def _parse_classification_mode(value: str | None) -> str:
+    if not value or not value.strip():
+        return DEFAULT_CLASSIFICATION_MODE
+    normalized = value.strip().lower()
+    if normalized in {"vision", "cnn"}:
+        return normalized
+    return normalized
 
 
 def _parse_origins(value: str | None) -> list[str]:
@@ -57,7 +65,7 @@ class Settings(BaseModel):
     """Application settings loaded from environment variables."""
 
     app_name: str = Field(default="AI E-Waste Classification & Recycling Assistant")
-    app_version: str = Field(default="0.2.0")
+    app_version: str = Field(default="0.3.0")
     environment: str = Field(default="development")
     host: str = Field(default="127.0.0.1")
     port: int = Field(default=8000)
@@ -74,34 +82,55 @@ class Settings(BaseModel):
         default=BACKEND_DIR / "app" / "data" / "recycling_guidance.json"
     )
 
-    # Pretrained Keras MobileNetV2 classifier settings
-    cnn_model_enabled: bool = Field(default=True)
+    # Active classification mode: 'vision' (Gemini multimodal) or 'cnn' (experimental ONNX)
+    classification_mode: str = Field(default=DEFAULT_CLASSIFICATION_MODE)
+
+    # Experimental pretrained ONNX MobileNetV2 classifier settings
+    cnn_model_enabled: bool = Field(default=False)
     cnn_model_path: str = Field(default=DEFAULT_MODEL_RELATIVE_PATH)
     cnn_model_id: str = Field(default=DEFAULT_MODEL_ID)
     cnn_confidence_threshold: float = Field(default=0.60, ge=0.0, le=1.0)
 
-    # Optional LLM assistant settings (disabled until provider is integrated)
+    # Gemini LLM & Vision configuration (shared backend-only API key)
     llm_enabled: bool = Field(default=False)
     llm_provider: str = Field(default="")
     llm_model_name: str = Field(default="")
     llm_api_key: str = Field(default="", repr=False)
+    llm_timeout_seconds: float = Field(default=25.0, gt=0.0)
+
+    vision_model_name: str = Field(default="")
+    vision_timeout_seconds: float = Field(default=30.0, gt=0.0)
 
     @property
     def resolved_cnn_model_path(self) -> Path | None:
-        """Resolve the configured model path relative to the backend root."""
+        """Resolve the configured ONNX model path relative to the backend root."""
         raw = self.cnn_model_path.strip()
         if not raw:
             return None
         return _resolve_backend_path(raw)
 
     @property
+    def resolved_vision_model_name(self) -> str:
+        """Return explicit vision model name, or fall back to LLM_MODEL_NAME."""
+        return self.vision_model_name.strip() or self.llm_model_name.strip()
+
+    @property
     def is_cnn_configured(self) -> bool:
-        """Whether CNN integration settings are enabled and provide a model path."""
+        """Whether experimental ONNX CNN settings are enabled and provide a path."""
         return bool(self.cnn_model_enabled and self.cnn_model_path.strip())
 
     @property
+    def is_vision_configured(self) -> bool:
+        """Whether Gemini multimodal vision classification is configured."""
+        return bool(
+            self.llm_provider.strip().lower() == "gemini"
+            and self.llm_api_key.strip()
+            and self.resolved_vision_model_name
+        )
+
+    @property
     def is_llm_configured(self) -> bool:
-        """Whether optional LLM integration settings are enabled and populated."""
+        """Whether Gemini assistant settings are enabled and populated."""
         return bool(
             self.llm_enabled
             and self.llm_provider.strip()
@@ -127,7 +156,7 @@ def get_settings() -> Settings:
         app_name=os.getenv(
             "APP_NAME", "AI E-Waste Classification & Recycling Assistant"
         ),
-        app_version=os.getenv("APP_VERSION", "0.2.0"),
+        app_version=os.getenv("APP_VERSION", "0.3.0"),
         environment=os.getenv("ENVIRONMENT", "development"),
         host=os.getenv("HOST", "127.0.0.1"),
         port=_parse_int(os.getenv("PORT"), 8000),
@@ -138,7 +167,10 @@ def get_settings() -> Settings:
         min_image_dimension=_parse_int(os.getenv("MIN_IMAGE_DIMENSION"), 16),
         max_image_dimension=_parse_int(os.getenv("MAX_IMAGE_DIMENSION"), 10000),
         recycling_data_path=data_path,
-        cnn_model_enabled=_parse_bool(os.getenv("CNN_MODEL_ENABLED"), True),
+        classification_mode=_parse_classification_mode(
+            os.getenv("CLASSIFICATION_MODE")
+        ),
+        cnn_model_enabled=_parse_bool(os.getenv("CNN_MODEL_ENABLED"), False),
         cnn_model_path=model_path,
         cnn_model_id=os.getenv("CNN_MODEL_ID", DEFAULT_MODEL_ID).strip()
         or DEFAULT_MODEL_ID,
@@ -149,4 +181,9 @@ def get_settings() -> Settings:
         llm_provider=os.getenv("LLM_PROVIDER", "").strip(),
         llm_model_name=os.getenv("LLM_MODEL_NAME", "").strip(),
         llm_api_key=os.getenv("LLM_API_KEY", "").strip(),
+        llm_timeout_seconds=_parse_float(os.getenv("LLM_TIMEOUT_SECONDS"), 25.0),
+        vision_model_name=os.getenv("VISION_MODEL_NAME", "").strip(),
+        vision_timeout_seconds=_parse_float(
+            os.getenv("VISION_TIMEOUT_SECONDS"), 30.0
+        ),
     )

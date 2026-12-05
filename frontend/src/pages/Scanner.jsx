@@ -315,11 +315,10 @@ export function Scanner({ decodeImage } = {}) {
                     setIsDragging(false)
                   }}
                   onDrop={handleDrop}
-                  className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors ${
-                    isDragging
+                  className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors ${isDragging
                       ? 'border-[#10B981] bg-[#ECFDF5]'
                       : 'border-[#DCE4DA] bg-[#F8FAF7] hover:border-[#14532D]/40 hover:bg-[#F1F5EF]'
-                  }`}
+                    }`}
                 >
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#10B981]/30 bg-[#ECFDF5] text-[#14532D]">
                     <UploadCloud className="h-7 w-7" aria-hidden="true" />
@@ -645,21 +644,41 @@ export function Scanner({ decodeImage } = {}) {
                     {healthState.data.version})
                   </p>
                   <div className="flex items-center justify-between text-[#17211B]">
-                    <span>CNN Classifier:</span>
+                    <span>Classification Mode:</span>
+                    <span className="font-semibold uppercase">
+                      {healthState.data.classification_mode || 'vision'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#17211B]">
+                    <span>
+                      {(healthState.data.classification_mode || 'vision') ===
+                        'vision'
+                        ? 'Vision Classifier:'
+                        : 'CNN Classifier:'}
+                    </span>
                     <span className="font-semibold">
-                      {healthState.data.integrations.cnn.status === 'ready'
-                        ? 'Ready'
-                        : healthState.data.integrations.cnn.configured
-                          ? 'Configured'
-                          : 'Not Configured'}
+                      {(() => {
+                        const mode =
+                          healthState.data.classification_mode || 'vision'
+                        const integration =
+                          mode === 'vision'
+                            ? healthState.data.integrations.vision ||
+                            healthState.data.integrations.cnn
+                            : healthState.data.integrations.cnn
+                        if (integration?.status === 'ready') return 'Ready'
+                        if (integration?.configured) return 'Configured'
+                        return 'Not Configured'
+                      })()}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-[#17211B]">
                     <span>Gemini Assistant:</span>
                     <span className="font-semibold">
-                      {healthState.data.integrations.llm.configured
-                        ? 'Configured'
-                        : 'Not Configured'}
+                      {healthState.data.integrations.llm.status === 'ready'
+                        ? 'Ready'
+                        : healthState.data.integrations.llm.configured
+                          ? 'Configured'
+                          : 'Not Configured'}
                     </span>
                   </div>
                 </div>

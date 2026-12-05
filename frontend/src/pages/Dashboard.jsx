@@ -33,15 +33,19 @@ import {
   computeDashboardStats,
   filterRecordsForAnalytics,
 } from '../utils/dashboardStats'
+import { getEnvConfig } from '../utils/env'
 import { formatCategoryLabel } from '../utils/imageValidation'
 
 const PIE_COLORS = ['#10B981', '#F59E0B']
 
 export function Dashboard() {
   const navigate = useNavigate()
+  const { useMockApi } = getEnvConfig()
   const { historyRecords, openHistoricalRecord } = useClassification()
 
-  const [sourceFilter, setSourceFilter] = useState('all')
+  const [sourceFilter, setSourceFilter] = useState(() =>
+    useMockApi ? 'all' : 'real',
+  )
   const [timeRange, setTimeRange] = useState('all')
 
   const filteredRecords = useMemo(
@@ -419,7 +423,12 @@ export function Dashboard() {
                       <p className="text-xs text-[#4A5A50]">
                         {new Date(rec.timestamp).toLocaleString()} ·{' '}
                         {rec.source === 'real' ? 'Backend' : 'Demo'} ·{' '}
-                        {Math.round(rec.confidence * 100)}% confidence
+                        {typeof rec.confidence === 'number' &&
+                        !Number.isNaN(rec.confidence)
+                          ? `${Math.round(rec.confidence * 100)}% confidence`
+                          : rec.is_confident
+                            ? 'Vision Identified'
+                            : 'Needs Verification'}
                       </p>
                     </div>
                     <Button

@@ -63,6 +63,30 @@ describe('Assistant service and UI', () => {
       'question',
       'recycling_context',
     ])
+
+    vi.restoreAllMocks()
+    const historySpy = vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: {
+        answer: 'Remove the SIM card before drop-off.',
+        predicted_category: 'mobile_phone',
+        provider: 'gemini',
+        model: 'gemini-3.6-flash',
+        note: 'Grounded in backend knowledge base (mobile_phone).',
+      },
+    })
+    const followUp = await askAssistant(
+      {
+        question: 'What about the SIM card?',
+        predicted_category: 'mobile_phone',
+        conversation_history: [
+          { role: 'user', content: 'Give battery precautions' },
+          { role: 'assistant', content: 'Do not puncture swollen cells.' },
+        ],
+      },
+      { useMockApi: false },
+    )
+    expect(followUp.provider).toBe('gemini')
+    expect(historySpy.mock.calls[0][1].conversation_history).toHaveLength(2)
   })
 
   it('supports request cancellation and malformed response validation', async () => {

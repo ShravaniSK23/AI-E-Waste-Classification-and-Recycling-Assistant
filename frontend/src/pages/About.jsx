@@ -37,23 +37,23 @@ const STACK_SECTIONS = [
     title: 'Backend Stack',
     Icon: Server,
     items: [
-      'Python & FastAPI REST API',
-      'Pydantic request/response schemas',
+      'Python 3.11 & FastAPI REST API',
+      'Pydantic v2 structured request/response schemas',
       'Uvicorn ASGI server',
       'Pillow (PIL) authoritative image validation',
-      'JSON knowledge base for illustrative guidance',
+      'CPCB-aligned JSON recycling knowledge base (21 entries)',
       'Centralized error normalization & CORS controls',
     ],
   },
   {
-    title: 'AI / ML Stack (Planned Integration)',
+    title: 'AI / Vision Stack',
     Icon: Cpu,
     items: [
-      'Convolutional Neural Network (MobileNetV2)',
-      'TensorFlow & Keras transfer learning pipeline',
-      'ETID / e-waste image classification dataset',
-      'Confidence thresholding for uncertain predictions',
-      'Gemini LLM integration via backend /api/assistant',
+      'Google GenAI SDK (google-genai) with Gemini multimodal vision',
+      'Structured JSON identification without fabricated probabilities',
+      'Context-aware Gemini Recycling Assistant with chat history',
+      'Isolated experimental ONNX Runtime MobileNetV2 (4 synthetic classes)',
+      'Earlier MobileNetV2 training experiment retired from production',
     ],
   },
 ]
@@ -118,21 +118,23 @@ export function About() {
             <div className="flex items-center gap-2.5">
               <Cpu className="h-5 w-5 text-[#14532D]" aria-hidden="true" />
               <h2 className="text-lg font-bold text-[#17211B]">
-                Computer Vision Methodology (CNN &amp; MobileNetV2)
+                Classification Evolution &amp; Vision Methodology
               </h2>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-[#4A5A50]">
-              The planned vision pipeline uses a Convolutional Neural Network
-              (CNN) built with <strong>MobileNetV2</strong> via TensorFlow and
-              Keras using <strong>transfer learning</strong> on the{' '}
-              <strong>ETID</strong> e-waste image dataset.
+              During development, our team evaluated an initial MobileNetV2
+              experiment (95% original test accuracy, 64.62% external accuracy,
+              65.28% macro F1—excluded from production) as well as a third-party
+              4-class synthetic ONNX MobileNetV2 model (retained only as an
+              isolated experimental option under <code>CLASSIFICATION_MODE=cnn</code>).
             </p>
             <p className="mt-3 text-sm leading-relaxed text-[#4A5A50]">
-              Once trained externally and connected to the FastAPI backend,
-              predictions are evaluated against a configurable confidence
-              threshold (<code>0.60</code> default). Low-confidence outputs
-              explicitly warn the user rather than presenting uncertain labels
-              as definitive.
+              In production mode (<code>CLASSIFICATION_MODE=vision</code>), the
+              backend invokes Google&apos;s pretrained <strong>Gemini</strong>{' '}
+              multimodal API (which we integrate via SDK rather than training
+              ourselves) to return structured object identification, visible
+              condition, non-electronic detection, and uncertainty flags without
+              fabricating numerical probabilities.
             </p>
           </article>
 
@@ -147,15 +149,16 @@ export function About() {
               </h2>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-[#4A5A50]">
-              The optional assistant connects strictly through the FastAPI
-              backend endpoint (<code>POST /api/assistant</code>) so API keys
-              are never exposed in browser code.
+              The conversational assistant connects strictly through the FastAPI
+              backend endpoint (<code>POST /api/assistant</code>) so Gemini API
+              credentials stay in backend environment variables and are never
+              exposed to browser code.
             </p>
             <p className="mt-3 text-sm leading-relaxed text-[#4A5A50]">
-              The assistant receives individual user questions along with
-              optional predicted category and recycling guidance context. By
-              architectural rule, Gemini responses provide explanatory support
-              only and never overwrite a valid CNN classification result.
+              It receives user questions, recent conversation history, and
+              classification metadata from your scan, grounding answers in our
+              CPCB-aligned recycling knowledge base without modifying scan
+              predictions.
             </p>
           </article>
         </div>
@@ -216,16 +219,17 @@ export function About() {
             </div>
             <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#4A5A50]">
               <li>
-                • CNN model and Gemini provider are currently unconfigured on
-                the backend (returning HTTP 503 in real API mode).
+                • In production vision mode, uploaded images are transmitted to
+                Google&apos;s Gemini API from the backend for classification.
               </li>
               <li>
-                • Demo Mode uses deterministic simulated responses and does not
-                inspect image pixels.
+                • The optional ONNX CNN checkpoint covers only 4 synthetic
+                categories and lacks an explicit upstream redistribution license.
               </li>
               <li>
-                • Recycling guidance JSON entries are illustrative samples and
-                must be verified against local regulations.
+                • Recycling guidance aligns with CPCB E-Waste (Management) Rules
+                (India) and must still be checked against local municipal drop-off
+                availability.
               </li>
               <li>
                 • Local scan history is stored per-browser in{' '}
@@ -241,19 +245,19 @@ export function About() {
             </div>
             <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#4A5A50]">
               <li>
-                • Connect the trained MobileNetV2 model weights and align final
-                ETID dataset categories.
+                • Fine-tune a dedicated real-world multi-class CNN on a curated,
+                permissively licensed Indian e-waste photograph dataset.
               </li>
               <li>
-                • Enable backend Gemini integration for live contextual Q&amp;A.
+                • Add verified CPCB/SPCB authorized recycler directory lookup by
+                city or PIN code.
               </li>
               <li>
-                • Add optional class probability distributions or Grad-CAM
-                explainability if officially supported by future backend schemas.
+                • Support multi-item bounding-box localization for mixed e-waste
+                piles.
               </li>
               <li>
-                • Integrate region-specific certified e-waste drop-off
-                directories.
+                • Add optional user accounts and cloud-synced disposal logs.
               </li>
             </ul>
           </article>

@@ -14,6 +14,11 @@ function isStorageAvailable() {
 }
 
 function isValidRecord(record) {
+  const validConfidence =
+    record?.confidence === null ||
+    record?.confidence === undefined ||
+    (typeof record.confidence === 'number' && !Number.isNaN(record.confidence))
+
   return (
     Boolean(record) &&
     typeof record === 'object' &&
@@ -21,8 +26,7 @@ function isValidRecord(record) {
     record.id.trim().length > 0 &&
     typeof record.timestamp === 'string' &&
     typeof record.predicted_category === 'string' &&
-    typeof record.confidence === 'number' &&
-    !Number.isNaN(record.confidence) &&
+    validConfidence &&
     typeof record.is_confident === 'boolean'
   )
 }
@@ -35,16 +39,27 @@ function sanitizeThumbnail(thumbnail) {
 }
 
 function sanitizeRecord(record) {
+  const confidence =
+    typeof record.confidence === 'number' && !Number.isNaN(record.confidence)
+      ? record.confidence
+      : null
+
   return {
     id: record.id,
     timestamp: record.timestamp,
+    classification_mode:
+      typeof record.classification_mode === 'string'
+        ? record.classification_mode
+        : confidence === null
+          ? 'vision'
+          : 'cnn',
     predicted_category: record.predicted_category,
-    confidence: record.confidence,
+    confidence,
     is_confident: record.is_confident,
     confidence_threshold:
       typeof record.confidence_threshold === 'number'
         ? record.confidence_threshold
-        : 0.6,
+        : null,
     uncertainty_notice:
       typeof record.uncertainty_notice === 'string'
         ? record.uncertainty_notice
@@ -56,12 +71,37 @@ function sanitizeRecord(record) {
     model_id: typeof record.model_id === 'string' ? record.model_id : null,
     inference_time_ms:
       typeof record.inference_time_ms === 'number' &&
-        !Number.isNaN(record.inference_time_ms)
+      !Number.isNaN(record.inference_time_ms)
         ? record.inference_time_ms
         : null,
     top_predictions: Array.isArray(record.top_predictions)
       ? record.top_predictions
       : [],
+    identified_object:
+      typeof record.identified_object === 'string'
+        ? record.identified_object
+        : null,
+    is_electronic:
+      typeof record.is_electronic === 'boolean' ? record.is_electronic : null,
+    appears_discarded_or_damaged:
+      typeof record.appears_discarded_or_damaged === 'string'
+        ? record.appears_discarded_or_damaged
+        : null,
+    visible_condition:
+      typeof record.visible_condition === 'string'
+        ? record.visible_condition
+        : null,
+    alternative_identification:
+      typeof record.alternative_identification === 'string'
+        ? record.alternative_identification
+        : null,
+    hazardous_components: Array.isArray(record.hazardous_components)
+      ? record.hazardous_components
+      : [],
+    identification_explanation:
+      typeof record.identification_explanation === 'string'
+        ? record.identification_explanation
+        : null,
     source: record.source === 'real' ? 'real' : 'mock',
     image_metadata:
       record.image_metadata && typeof record.image_metadata === 'object'

@@ -69,9 +69,9 @@ export function Home() {
               </div>
 
               <p className="mt-6 text-xs leading-relaxed text-[#4A5A50]">
-                Built for responsible sorting: combines an image classification
-                workflow (MobileNetV2 CNN planned) with contextual disposal and
-                safety guidance.
+                Built for responsible sorting: combines Gemini multimodal vision
+                classification with CPCB-aligned disposal guidance and a
+                context-aware recycling assistant.
               </p>
             </motion.div>
 
@@ -157,11 +157,12 @@ export function Home() {
             />
             <p>
               <strong className="font-semibold text-[#17211B]">
-                Development Status Note:
+                Architecture Note:
               </strong>{' '}
-              This development version runs with simulated demonstration
-              services while the trained CNN model and backend Gemini assistant
-              are awaiting integration.
+              In real API mode, uploaded images are classified via the FastAPI
+              backend&apos;s Gemini multimodal pipeline and paired with curated
+              CPCB-aligned recycling guidance. Demo Mode remains available for
+              offline UI previews.
             </p>
           </div>
         </PageContainer>
@@ -172,16 +173,16 @@ export function Home() {
         <PageContainer>
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <SectionHeading
-              eyebrow="Illustrative Categories"
-              title="Sample e-waste categories supported in the current knowledge base"
-              subtitle="These four entries mirror the backend's current illustrative JSON guidance and will expand to match the final trained MobileNetV2 model classes."
+              eyebrow="Supported Categories"
+              title="Core e-waste categories (21 total entries in backend KB)"
+              subtitle="Backend guidance spans mobile phones, batteries, chargers, cables, laptops, desktops, displays, printers, appliances, and safe handling for unknown or non-electronic items."
             />
             <div className="rounded-xl border border-[#DCE4DA] bg-white px-4 py-3 text-xs leading-relaxed text-[#4A5A50] lg:max-w-xs">
               <span className="font-semibold text-[#14532D]">
-                Note on Model Classes:
+                CPCB-Aligned Guidance:
               </span>{' '}
-              Illustrative categories only — final classification labels depend
-              on the ML developer&apos;s trained model.
+              Disposal and safety instructions follow India&apos;s CPCB E-Waste
+              (Management) Rules and EPR take-back practices.
             </div>
           </div>
 

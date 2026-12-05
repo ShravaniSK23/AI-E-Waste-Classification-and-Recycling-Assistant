@@ -38,11 +38,11 @@ describe('Scanner and Results workflow', () => {
       Object.defineProperty(URL, 'revokeObjectURL', {
         configurable: true,
         writable: true,
-        value: () => {},
+        value: () => { },
       })
     }
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-preview-url')
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => { })
   })
 
   afterEach(() => {
@@ -195,7 +195,7 @@ describe('Scanner and Results workflow', () => {
     fireEvent.click(screen.getByRole('button', { name: /classify e-waste/i }))
 
     await waitFor(() => {
-      expect(screen.getByText(/uncertain prediction/i)).toBeTruthy()
+      expect(screen.getByText(/uncertain identification/i)).toBeTruthy()
     })
     expect(screen.getByText(/low confidence test notice/i)).toBeTruthy()
 
@@ -320,5 +320,60 @@ describe('Scanner and Results workflow', () => {
     expect(saved).toHaveLength(1)
     expect(saved[0].source).toBe('real')
     expect(saved[0].model_id).toBe('mobilenet_v2_ewaste_v1')
+  })
+
+  it('handles Vision mode nullable confidence and non-electronic objects gracefully', async () => {
+    vi.stubEnv('VITE_USE_MOCK_API', 'false')
+
+    vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: {
+        classification_mode: 'vision',
+        predicted_category: 'non_electronic',
+        confidence: null,
+        is_confident: true,
+        confidence_threshold: null,
+        uncertainty_notice: null,
+        uncertainty_method: 'vision_non_electronic',
+        model_id: 'gemini-3.6-flash',
+        inference_time_ms: 420.5,
+        top_predictions: [],
+        identified_object: 'Ceramic Coffee Mug',
+        is_electronic: false,
+        appears_discarded_or_damaged: 'no',
+        visible_condition: 'Intact ceramic mug',
+        alternative_identification: null,
+        hazardous_components: [],
+        identification_explanation: 'Drinkware without electronics.',
+        image: {
+          filename: 'mug.jpg',
+          content_type: 'image/jpeg',
+          format: 'JPEG',
+          width: 400,
+          height: 300,
+          size_bytes: 256,
+        },
+        recycling_guidance: null,
+        llm_explanation: null,
+      },
+    })
+
+    renderWorkflow('/scan')
+    const fileInput = screen.getByLabelText(/choose e-waste image file/i)
+    const mugFile = new File([new Uint8Array(256)], 'mug.jpg', {
+      type: 'image/jpeg',
+    })
+    fireEvent.change(fileInput, { target: { files: [mugFile] } })
+    await waitFor(() => {
+      expect(screen.getByText('mug.jpg')).toBeTruthy()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /classify e-waste/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/ceramic coffee mug/i)).toBeTruthy()
+    })
+    expect(screen.getByText(/non-electronic item/i)).toBeTruthy()
+    expect(screen.getByText(/not identified as electronic waste/i)).toBeTruthy()
+    expect(screen.queryByRole('progressbar')).toBeNull()
   })
 })

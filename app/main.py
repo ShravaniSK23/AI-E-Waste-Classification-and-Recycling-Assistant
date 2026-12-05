@@ -18,9 +18,9 @@ logger = logging.getLogger("ewaste_backend")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Preload the configured classification model once at application startup."""
+    """Preload the experimental ONNX model only when CLASSIFICATION_MODE=cnn."""
     settings = get_settings()
-    if settings.is_cnn_configured:
+    if settings.classification_mode == "cnn" and settings.is_cnn_configured:
         ClassifierService(settings).warm_up()
     yield
 
@@ -33,9 +33,10 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "Backend API for AI E-Waste Classification & Recycling Assistant. "
-            "Integrates pretrained MobileNetV2 e-waste classification with "
-            "structured recycling guidance and optional LLM extension."
+            "Backend API for EcoSort AI E-Waste Classification & Recycling Assistant. "
+            "Supports Gemini multimodal vision classification (production), experimental "
+            "ONNX MobileNetV2 classification, CPCB-aligned recycling guidance, and "
+            "context-aware Gemini Q&A."
         ),
         lifespan=lifespan,
     )
