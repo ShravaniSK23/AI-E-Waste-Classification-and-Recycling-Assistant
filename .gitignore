@@ -16,6 +16,12 @@ env/
 # Testing
 .pytest_cache/
 
+# Model artifacts (downloaded/copied locally; not committed directly)
+models/*.keras
+models/*.h5
+models/*.onnx
+
 # System
 .DS_Store
 Thumbs.db
+!.env.example

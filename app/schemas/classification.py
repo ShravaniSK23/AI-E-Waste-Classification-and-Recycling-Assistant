@@ -1,6 +1,6 @@
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.recycling import RecyclingGuidanceResponse
 
@@ -14,7 +14,7 @@ class ErrorResponse(BaseModel):
 
 
 class IntegrationStatus(BaseModel):
-    """Availability status of an external or future model integration."""
+    """Availability status of an external or local model integration."""
 
     configured: bool
     status: str
@@ -27,6 +27,7 @@ class HealthResponse(BaseModel):
     status: str
     app_name: str
     version: str
+    classification_mode: str = "vision"
     integrations: dict[str, IntegrationStatus]
 
 
@@ -41,15 +42,33 @@ class ImageMetadata(BaseModel):
     size_bytes: int
 
 
-class ClassificationResponse(BaseModel):
-    """Prediction response structure ready for future CNN + optional guidance flow."""
+class PredictionCandidate(BaseModel):
+    """Single class prediction candidate with probability score."""
 
-    predicted_category: str
+    category: str
     confidence: float
+
+
+class ClassificationResponse(BaseModel):
+    """Prediction response structure supporting both Vision and experimental CNN modes."""
+
+    classification_mode: str = "vision"
+    predicted_category: str
+    confidence: float | None = None
     is_confident: bool
-    confidence_threshold: float
+    confidence_threshold: float | None = None
     uncertainty_notice: str | None = None
+    uncertainty_method: str | None = None
+    model_id: str | None = None
+    inference_time_ms: float | None = None
+    top_predictions: list[PredictionCandidate] = Field(default_factory=list)
+    identified_object: str | None = None
+    is_electronic: bool | None = None
+    appears_discarded_or_damaged: str | None = None
+    visible_condition: str | None = None
+    alternative_identification: str | None = None
+    hazardous_components: list[str] = Field(default_factory=list)
+    identification_explanation: str | None = None
     image: ImageMetadata
     recycling_guidance: RecyclingGuidanceResponse | None = None
     llm_explanation: str | None = None
-

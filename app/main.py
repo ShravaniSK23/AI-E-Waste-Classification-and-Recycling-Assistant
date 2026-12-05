@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -9,9 +10,19 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.config import get_settings
 from app.routes import assistant, classification, health, recycling
 from app.schemas.classification import ErrorResponse
+from app.services.classifier_service import ClassifierService
 from app.utils.errors import AppError
 
 logger = logging.getLogger("ewaste_backend")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Preload the experimental ONNX model only when CLASSIFICATION_MODE=cnn."""
+    settings = get_settings()
+    if settings.classification_mode == "cnn" and settings.is_cnn_configured:
+        ClassifierService(settings).warm_up()
+    yield
 
 
 def create_app() -> FastAPI:
@@ -22,10 +33,12 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "Backend API for AI E-Waste Classification & Recycling Assistant. "
-            "CNN classification and optional LLM assistance are modularly "
-            "decoupled for future integration."
+            "Backend API for EcoSort AI E-Waste Classification & Recycling Assistant. "
+            "Supports Gemini multimodal vision classification (production), experimental "
+            "ONNX MobileNetV2 classification, CPCB-aligned recycling guidance, and "
+            "context-aware Gemini Q&A."
         ),
+        lifespan=lifespan,
     )
 
     app.add_middleware(
@@ -92,4 +105,3 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
-
